@@ -1,0 +1,43 @@
+# Secrets — NEVER commit these
+.env
+*.env
+credentials.json
+token.json
+token.pickle
+*gmail*token*
+*telegram*token*
+*twilio*token*
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ROXI runtime data (may contain personal memory/profile/media — NEVER commit)
+data/*
+!data/.gitkeep
+logs/
+*.log
+
+# Playwright
+.playwright/
+playwright-report/
+test-results/
+
+# Node (if a web UI is added later)
+node_modules/
+dist/
