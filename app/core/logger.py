@@ -1,10 +1,12 @@
-"""Logging with secret redaction. Never log API keys, tokens, or passwords."""
+"""Logging with secret redaction and size-based rotation. Never log API keys, tokens, or passwords."""
 from __future__ import annotations
 
 import logging
+from logging.handlers import RotatingFileHandler
 import os
-import re
 from pathlib import Path
+import re
+import threading
 
 from app.core.config import PROJECT_ROOT, settings
 
@@ -16,6 +18,9 @@ _SECRET_PATTERNS = [
     re.compile(r"(xox[bpas]-[A-Za-z0-9\-]+)"),
 ]
 
+MAX_LOG_BYTES = 10 * 1024 * 1024  # 10 MB
+BACKUP_COUNT = 5
+
 
 def redact(text: str) -> str:
     redacted = text
@@ -26,7 +31,7 @@ def redact(text: str) -> str:
         # Simpler fallback: mask long token-looking strings is handled above.
     # Extra safety: mask anything explicitly marked
     for secret, label in (
-        (settings.gemini_api_key, "***GEMINI_KEY***"),
+        (getattr(settings, "gemini_api_key", ""), "***GEMINI_KEY***"),
         (os.getenv("TELEGRAM_BOT_TOKEN", ""), "***TELEGRAM_TOKEN***"),
         (os.getenv("TWILIO_AUTH_TOKEN", ""), "***TWILIO_TOKEN***"),
     ):
@@ -47,30 +52,59 @@ class RedactingFilter(logging.Filter):
         return True
 
 
+_shared_handlers: list[logging.Handler] = []
+_handlers_lock = threading.Lock()
+
+
+def _get_shared_handlers() -> list[logging.Handler]:
+    global _shared_handlers
+    if _shared_handlers:
+        return _shared_handlers
+
+    with _handlers_lock:
+        if _shared_handlers:
+            return _shared_handlers
+
+        fmt = logging.Formatter("%(asctime)s | %(levelname)-7s | %(name)s | %(message)s")
+        filt = RedactingFilter()
+        handlers: list[logging.Handler] = []
+
+        try:
+            console = logging.StreamHandler()
+            console.setFormatter(fmt)
+            console.addFilter(filt)
+            handlers.append(console)
+        except Exception:
+            pass
+
+        try:
+            log_dir = PROJECT_ROOT / "logs"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            rfh = RotatingFileHandler(
+                log_dir / "roxi.log",
+                maxBytes=MAX_LOG_BYTES,
+                backupCount=BACKUP_COUNT,
+                encoding="utf-8",
+                delay=True,
+            )
+            rfh.setFormatter(fmt)
+            rfh.addFilter(filt)
+            handlers.append(rfh)
+        except Exception:
+            pass
+
+        _shared_handlers = handlers
+        return _shared_handlers
+
+
 def get_logger(name: str) -> logging.Logger:
     logger = logging.getLogger(name)
-    if logger.handlers:
-        return logger
     level = getattr(logging, settings.log_level.upper(), logging.INFO)
     logger.setLevel(level)
 
-    fmt = logging.Formatter("%(asctime)s | %(levelname)-7s | %(name)s | %(message)s")
-    filt = RedactingFilter()
-
-    console = logging.StreamHandler()
-    console.setFormatter(fmt)
-    console.addFilter(filt)
-    logger.addHandler(console)
-
-    try:
-        log_dir = PROJECT_ROOT / "logs"
-        log_dir.mkdir(exist_ok=True)
-        fh = logging.FileHandler(log_dir / "roxi.log", encoding="utf-8")
-        fh.setFormatter(fmt)
-        fh.addFilter(filt)
-        logger.addHandler(fh)
-    except Exception:
-        pass
+    if not logger.handlers:
+        for h in _get_shared_handlers():
+            logger.addHandler(h)
 
     logger.propagate = False
     return logger

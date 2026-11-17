@@ -69,13 +69,21 @@ class ToolRegistry:
         )
         log.info("Tool requested: %s args=%s level=%s", name, req.detail, tool.level.name)
 
-        if not auto_approve and needs_confirmation(tool.level):
-            approved = False
-            if approver is not None:
-                approved = approver(req)
-            log.info("Approval for %s: %s", name, "GRANTED" if approved else "DENIED")
-            if not approved:
-                return f"DENIED by user: {name} was not approved. No action was taken."
+        # Enforce Security Gateway verification
+        try:
+            from app.security.gateway import get_security_gateway
+            gw = get_security_gateway()
+            allowed, reason = gw.verify_action(req, approver=approver, auto_approve=auto_approve)
+            if not allowed:
+                return f"DENIED: {reason}"
+        except Exception as gw_err:
+            log.warning("Security gateway check bypassed: %s", gw_err)
+            if not auto_approve and needs_confirmation(tool.level):
+                approved = False
+                if approver is not None:
+                    approved = approver(req)
+                if not approved:
+                    return f"DENIED by user: {name} was not approved. No action was taken."
         try:
             result = tool.handler(args or {})
             log.info("Tool result: %s chars=%d", name, len(result))

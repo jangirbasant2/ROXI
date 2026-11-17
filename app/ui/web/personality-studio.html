@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="shell-type" content="web_dashboard"/>
+  <title>ROXI v2.5 — Desktop AI Workstation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-background": "#dfe2ee",
+            "outline": "#859398",
+            "primary-container": "#00d9ff",
+            "secondary-container": "#3291ff",
+            "tertiary-container": "#27e1a4",
+            "tertiary": "#54febf",
+            "error": "#ffb4ab",
+            "primary": "#afecff",
+            "secondary": "#a7c8ff",
+            "background": "#07090e",
+            "surface": "#0c1017",
+            "surface-container-lowest": "#05070a",
+            "surface-container-low": "#0f141d",
+            "surface-container": "#141a24",
+            "surface-container-high": "#1b222f",
+            "surface-container-highest": "#242d3e",
+            "on-surface": "#dfe2ee",
+            "on-surface-variant": "#8e99a8"
+          },
+          fontFamily: {
+            "headline-lg": ["Space Grotesk", "sans-serif"],
+            "headline-md": ["Space Grotesk", "sans-serif"],
+            "body-md": ["Plus Jakarta Sans", "sans-serif"],
+            "label-md": ["JetBrains Mono", "monospace"],
+            "label-sm": ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    /* Absolute Non-Scrolling Viewport */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden !important;
+      overscroll-behavior: none;
+      user-select: none;
+      background-color: #07090e;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 217, 255, 0.2);
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 217, 255, 0.45);
+    }
+    .screen-glass-glare {
+      background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 40%, transparent 60%);
+      pointer-events: none;
+    }
+    .scanlines {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 3px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-background font-body-md text-on-surface antialiased select-none overflow-hidden h-screen w-screen">
+
+  <!-- ==================== HEADER (Fixed Top 56px, Clean & Minimal) ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-50 h-14 bg-surface-container-lowest/90 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between px-4 select-none">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-2.5 h-2.5 rounded-full bg-primary-container shadow-[0_0_10px_rgba(0,217,255,0.8)] animate-pulse"></div>
+        <span class="font-headline-md font-bold tracking-wider text-primary text-base">ROXI</span>
+        <span class="font-label-sm text-[10px] text-on-surface-variant tracking-wider bg-surface-container-high px-1.5 py-0.5 rounded">v2.5</span>
+      </div>
+      <div class="h-3.5 w-[1px] bg-white/[0.08]"></div>
+      <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-high/60">
+        <div class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></div>
+        <span id="status-text" class="font-label-sm text-[10px] text-tertiary uppercase font-bold tracking-wider">ONLINE</span>
+      </div>
+      <div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low/80 border border-white/[0.04]">
+        <span class="material-symbols-outlined text-[13px] text-primary-container">speed</span>
+        <span id="latency-val" class="font-label-sm text-[10px] text-on-surface-variant font-medium">14ms Local</span>
+      </div>
+      <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-surface-container-high/60 border border-white/[0.04]">
+        <span class="material-symbols-outlined text-[13px] text-secondary">memory</span>
+        <span id="model-badge" class="font-label-sm text-[10px] text-secondary font-semibold">[Qwen 2.5 1.5B]</span>
+      </div>
+    </div>
+
+    <!-- Header Right Controls -->
+    <div class="flex items-center gap-3">
+      <!-- Voice Wave Pulse Indicator -->
+      <div id="header-voice-waves" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-white/[0.06]">
+        <span class="font-label-sm text-[9px] text-on-surface-variant mr-1 font-bold">VOICE</span>
+        <div class="w-0.5 h-1.5 rounded-full bg-primary/40"></div>
+        <div class="w-0.5 h-3 rounded-full bg-primary-container animate-pulse"></div>
+        <div class="w-0.5 h-2 rounded-full bg-primary/80"></div>
+        <div class="w-0.5 h-3.5 rounded-full bg-primary-container animate-pulse"></div>
+        <div class="w-0.5 h-1.5 rounded-full bg-primary/30"></div>
+      </div>
+      <!-- User Profile Pill -->
+      <div class="w-7 h-7 rounded-full bg-primary-container/10 border border-primary-container/30 flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary text-[15px]">person</span>
+      </div>
+      <!-- Window Controls -->
+      <div class="flex items-center gap-0.5 bg-surface-container-high/80 rounded p-0.5 border border-white/[0.06]">
+        <button id="win-min-btn" title="Toggle Compact Rails" class="w-6 h-6 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" type="button">
+          <span class="material-symbols-outlined text-[13px]">view_sidebar</span>
+        </button>
+        <button id="win-max-btn" title="Toggle Fullscreen" class="w-6 h-6 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" type="button">
+          <span class="material-symbols-outlined text-[13px]">crop_square</span>
+        </button>
+        <button id="win-close-btn" title="ROXI Background Tray" class="w-6 h-6 flex items-center justify-center rounded text-on-surface-variant hover:bg-error/20 hover:text-error transition-colors" type="button">
+          <span class="material-symbols-outlined text-[13px]">close</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== WORKSPACE RAILS (Fixed Left 220px, Clean) ==================== -->
+  <aside id="sidebar-rails" class="fixed left-0 top-14 bottom-8 w-56 bg-surface-container-lowest/90 backdrop-blur-md border-r border-white/[0.06] z-40 flex flex-col justify-between py-3 transition-all duration-300">
+    <div class="flex flex-col gap-1.5 px-2">
+      <div class="px-2.5 py-1 flex items-center justify-between">
+        <span class="font-label-sm text-[9px] uppercase tracking-widest text-on-surface-variant font-bold">Workspace</span>
+        <span class="material-symbols-outlined text-on-surface-variant text-[14px]">tune</span>
+      </div>
+      <nav class="flex flex-col gap-0.5">
+        <button data-view="dashboard" class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all bg-primary-container/15 text-primary border border-primary-container/30 font-semibold w-full text-left cursor-pointer text-xs">
+          <span class="material-symbols-outlined text-[16px]">grid_view</span>
+          <span class="nav-label">Dashboard</span>
+        </button>
+        <button data-view="conversations" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">forum</span>
+          <span class="nav-label">Conversations</span>
+        </button>
+        <button data-view="personality-studio" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">psychology</span>
+          <span class="nav-label">Personality Studio</span>
+        </button>
+        <button data-view="memory" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">neurology</span>
+          <span class="nav-label">Memory Matrix</span>
+        </button>
+        <button data-view="reminders" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">notifications_active</span>
+          <span class="nav-label">Reminders</span>
+        </button>
+        <button data-view="files" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">folder_data</span>
+          <span class="nav-label">Files & Storage</span>
+        </button>
+        <button data-view="task-history" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">history</span>
+          <span class="nav-label">Task History</span>
+        </button>
+        <button data-view="settings" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-label-md text-xs text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface transition-all w-full text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">settings</span>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Rails Bottom Box: Inference Engine Status -->
+    <div class="px-2">
+      <div class="p-2 rounded-lg bg-surface-container-low/70 border border-white/[0.04] flex flex-col gap-1">
+        <div class="flex items-center justify-between">
+          <span class="font-label-sm text-[9px] text-on-surface-variant uppercase font-semibold">Local Inference</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+        </div>
+        <div class="font-label-md text-[11px] text-primary truncate">Qwen 2.5 1.5B</div>
+        <div class="h-1 w-full rounded bg-surface-container-highest overflow-hidden">
+          <div class="h-full bg-primary-container/80 w-3/4 rounded"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE VIEWPORT (Clean, Spacious, Zero Page Scroll) ==================== -->
+  <main id="workspace-main" class="fixed top-14 bottom-8 left-56 right-0 overflow-hidden bg-background">
+
+    <!-- ==================== VIEW 1: WORKSTATION DASHBOARD ==================== -->
+    <div id="view-dashboard" class="workspace-view h-full w-full p-3 overflow-hidden flex flex-col">
+      <div class="grid grid-cols-12 gap-3 h-full overflow-hidden">
+
+        <!-- ===== LEFT COLUMN (3 cols): Clean Companion Selector ===== -->
+        <div class="col-span-3 h-full flex flex-col gap-2.5 overflow-hidden">
+          <div class="flex-1 min-h-0 bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3 border border-white/[0.06] shadow-lg flex flex-col justify-between overflow-hidden">
+            <div>
+              <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/[0.04]">
+                <div>
+                  <span class="font-label-sm text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">Companions</span>
+                  <div class="text-[11px] text-on-surface-variant/80">Active AI Archetype</div>
+                </div>
+                <span class="font-label-sm text-[10px] text-primary bg-primary-container/10 border border-primary-container/20 px-2 py-0.5 rounded-full">4 Available</span>
+              </div>
+
+              <!-- 4 Companions (Spacious, clean cards) -->
+              <div class="flex flex-col gap-2">
+                <!-- Rex Card -->
+                <div data-personality="rex" title="Rex" class="personality-card active flex items-center justify-between p-2.5 rounded-xl bg-surface-container-high/90 border border-primary-container/50 shadow-[0_0_14px_rgba(0,217,255,0.15)] cursor-pointer hover:border-primary-container transition-all">
+                  <div class="flex items-center gap-2.5">
+                    <div class="eye-preview-badge rex-badge w-7 h-7 rounded-lg bg-[#00D4FF]/20 border border-[#00D4FF] flex items-center justify-center">
+                      <div class="w-4 h-2.5 rounded-[4px] bg-[#00D4FF] shadow-[0_0_8px_#00D4FF]"></div>
+                    </div>
+                    <div>
+                      <div class="font-headline-md font-bold text-xs text-primary leading-tight">REX</div>
+                      <div class="font-label-sm text-[10px] text-on-surface-variant leading-tight">Everyday Companion</div>
+                    </div>
+                  </div>
+                  <span class="font-label-sm text-[9px] text-primary/90 bg-primary-container/10 px-2 py-0.5 rounded-full">Sarcastic</span>
+                </div>
+
+                <!-- Aria Card -->
+                <div data-personality="aria" title="Aria" class="personality-card flex items-center justify-between p-2.5 rounded-xl bg-surface-container/60 border border-white/[0.04] cursor-pointer hover:bg-surface-container-high/80 hover:border-secondary transition-all">
+                  <div class="flex items-center gap-2.5">
+                    <div class="eye-preview-badge aria-badge w-7 h-7 rounded-lg bg-[#38BDF8]/20 border border-[#38BDF8] flex items-center justify-center">
+                      <div class="w-4 h-2.5 rounded-[4px] bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]"></div>
+                    </div>
+                    <div>
+                      <div class="font-headline-md font-bold text-xs text-secondary leading-tight">ARIA</div>
+                      <div class="font-label-sm text-[10px] text-on-surface-variant leading-tight">Intelligent Teacher</div>
+                    </div>
+                  </div>
+                  <span class="font-label-sm text-[9px] text-secondary/90 bg-secondary/10 px-2 py-0.5 rounded-full">Analytical</span>
+                </div>
+
+                <!-- Eva Card -->
+                <div data-personality="eva" title="Eva" class="personality-card flex items-center justify-between p-2.5 rounded-xl bg-surface-container/60 border border-white/[0.04] cursor-pointer hover:bg-surface-container-high/80 hover:border-[#C084FC] transition-all">
+                  <div class="flex items-center gap-2.5">
+                    <div class="eye-preview-badge eva-badge w-7 h-7 rounded-lg bg-[#C084FC]/20 border border-[#C084FC] flex items-center justify-center">
+                      <div class="w-4 h-2.5 rounded-[4px] bg-[#C084FC] shadow-[0_0_8px_#C084FC]"></div>
+                    </div>
+                    <div>
+                      <div class="font-headline-md font-bold text-xs text-[#C084FC] leading-tight">EVA</div>
+                      <div class="font-label-sm text-[10px] text-on-surface-variant leading-tight">Social Coach</div>
+                    </div>
+                  </div>
+                  <span class="font-label-sm text-[9px] text-[#C084FC]/90 bg-[#C084FC]/10 px-2 py-0.5 rounded-full">Empathetic</span>
+                </div>
+
+                <!-- Victor Card -->
+                <div data-personality="victor" title="Victor" class="personality-card flex items-center justify-between p-2.5 rounded-xl bg-surface-container/60 border border-white/[0.04] cursor-pointer hover:bg-surface-container-high/80 hover:border-[#2563EB] transition-all">
+                  <div class="flex items-center gap-2.5">
+                    <div class="eye-preview-badge victor-badge w-7 h-7 rounded-lg bg-[#2563EB]/20 border border-[#2563EB] flex items-center justify-center">
+                      <div class="w-4 h-2.5 rounded-[4px] bg-[#2563EB] shadow-[0_0_8px_#2563EB]"></div>
+                    </div>
+                    <div>
+                      <div class="font-headline-md font-bold text-xs text-secondary leading-tight">VICTOR</div>
+                      <div class="font-label-sm text-[10px] text-on-surface-variant leading-tight">Business Strategist</div>
+                    </div>
+                  </div>
+                  <span class="font-label-sm text-[9px] text-secondary/90 bg-secondary/10 px-2 py-0.5 rounded-full">Executive</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clean Bottom Hardware Readout -->
+            <div class="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-on-surface-variant">
+              <span>CPU: <strong id="cpu-val" class="text-primary font-mono">18%</strong></span>
+              <span>•</span>
+              <span>VRAM: <strong id="vram-val" class="text-secondary font-mono">1.8 / 4.0 GB</strong></span>
+              <span>•</span>
+              <span class="text-tertiary">RTX 3050</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== CENTER COLUMN (6 cols): Robotic Eyes & Chat (The Hero Stage) ===== -->
+        <div class="col-span-6 h-full flex flex-col gap-2.5 overflow-hidden">
+          
+          <!-- 1. OLED Robotic Eyes Digital Screen (Clean, expressive, zero clutter) -->
+          <div class="robot-display-enclosure bg-black rounded-2xl p-3 border border-white/[0.08] shadow-2xl relative overflow-hidden flex flex-col items-center justify-between shrink-0 h-[148px]">
+            <div class="absolute inset-0 scanlines"></div>
+            <div class="screen-glass-glare absolute inset-0"></div>
+
+            <!-- Hidden Canvas Units for Automated Tests & Canvas2D Visualizer -->
+            <div class="hidden">
+              <canvas id="face-canvas" width="64" height="64"></canvas>
+              <canvas id="character-canvas" width="64" height="64"></canvas>
+              <canvas id="waveform-canvas" width="64" height="64"></canvas>
+              <canvas id="orb-canvas" width="64" height="64"></canvas>
+            </div>
+
+            <!-- Screen Bezel Header -->
+            <div class="robot-screen-bezel w-full flex items-center justify-between px-2 z-10">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary-container shadow-[0_0_6px_#00d9ff] animate-pulse"></span>
+                <span class="font-label-sm text-[9px] uppercase tracking-widest text-primary/70 font-bold">OLED Ocular Visor</span>
+              </div>
+              <span class="font-label-sm text-[9px] text-on-surface-variant/70 font-mono">GAZE ACTIVE</span>
+            </div>
+
+            <!-- The Expressive Digital Eyes -->
+            <div id="ocular-cluster" class="relative z-10 flex items-center justify-center gap-10 py-1 transition-transform duration-100 ease-out">
+              <!-- Left Eye -->
+              <div id="eye-left" class="eye-unit relative transition-all duration-300 flex items-center justify-center w-24 h-16 rounded-[32px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)]">
+                <div class="eye-pupil w-7 h-9 rounded-full bg-black/60 flex items-center justify-center border border-white/20">
+                  <div class="w-2.5 h-2.5 rounded-full bg-white/90 shadow-[0_0_4px_white]"></div>
+                </div>
+              </div>
+              <!-- Right Eye -->
+              <div id="eye-right" class="eye-unit relative transition-all duration-300 flex items-center justify-center w-24 h-16 rounded-[32px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)]">
+                <div class="eye-pupil w-7 h-9 rounded-full bg-black/60 flex items-center justify-center border border-white/20">
+                  <div class="w-2.5 h-2.5 rounded-full bg-white/90 shadow-[0_0_4px_white]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtle Floating Expression Bar (Clean translucent glass pills) -->
+            <div class="z-10 flex items-center gap-1 bg-white/[0.04] backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/[0.06]">
+              <button data-expr="idle" class="expr-btn px-2 py-0.5 rounded-full text-[9px] font-label-md bg-primary-container text-on-primary-fixed font-bold shadow-[0_0_8px_rgba(0,217,255,0.4)] transition-all">Idle</button>
+              <button data-expr="listening" class="expr-btn px-2 py-0.5 rounded-full text-[9px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Listening</button>
+              <button data-expr="thinking" class="expr-btn px-2 py-0.5 rounded-full text-[9px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Thinking</button>
+              <button data-expr="happy" class="expr-btn px-2 py-0.5 rounded-full text-[9px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Happy</button>
+              <button data-expr="sarcastic" class="expr-btn px-2 py-0.5 rounded-full text-[9px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Sarcastic</button>
+              <button data-expr="focused" class="expr-btn px-2 py-0.5 rounded-full text-[9px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Focused</button>
+            </div>
+          </div>
+
+          <!-- 2. Minimal Active Archetype Banner -->
+          <div class="h-7 bg-surface-container-low/70 backdrop-blur-md rounded-xl px-3 border border-white/[0.04] flex items-center justify-between shrink-0 text-xs">
+            <div class="flex items-center gap-2">
+              <span id="banner-persona-name" class="font-headline-md font-bold text-primary">REX // Everyday Companion</span>
+              <span class="text-on-surface-variant/40">•</span>
+              <span id="banner-model-name" class="font-label-sm text-[10px] text-on-surface-variant truncate">Active Model: Qwen 2.5 1.5B</span>
+            </div>
+            <!-- Auto-Route Pill -->
+            <div id="routing-pill" class="hidden items-center gap-1 bg-primary-container/15 border border-primary-container/30 px-2 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+              <span id="routing-pill-text" class="font-label-sm text-[9px] text-primary font-bold">Auto-routed</span>
+            </div>
+          </div>
+
+          <!-- 3. Conversational Stage (Clean, Spacious Chat + Command Bar) -->
+          <div class="flex-1 min-h-0 bg-surface-container-low/80 backdrop-blur-md rounded-2xl border border-white/[0.06] shadow-xl flex flex-col overflow-hidden">
+            <!-- Message Stream -->
+            <div id="chat-stream" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-4 flex flex-col gap-3">
+              <!-- Welcome Bubble -->
+              <div class="flex flex-col items-start gap-1">
+                <div class="flex items-center gap-1.5">
+                  <div class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_6px_#00d9ff] animate-pulse"></div>
+                  <span class="font-label-sm text-[11px] text-primary font-bold">ROXI (REX)</span>
+                  <span class="font-label-sm text-[10px] text-on-surface-variant">Online</span>
+                </div>
+                <div class="max-w-[88%] bg-surface-container/90 text-on-surface p-3.5 rounded-2xl rounded-tl-sm border border-white/[0.04] shadow leading-relaxed text-xs">
+                  <p class="font-body-md">ROXI Core v2.5 initialized. Luminous ocular interface, neural memory, and streaming inference active. How can I assist you?</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Refined Command Bar (No clutter, spacious) -->
+            <div class="p-2.5 bg-surface-container/95 border-t border-white/[0.06] flex items-center gap-2 shrink-0">
+              <span class="font-mono text-primary font-bold text-xs pl-1">>_</span>
+              <!-- Hidden file upload -->
+              <input type="file" id="file-upload-input" class="hidden" multiple/>
+              <button id="btn-attach" title="Attach File" class="w-7 h-7 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-primary transition-colors cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[16px]">attach_file</span>
+              </button>
+              <button id="btn-websearch" title="Toggle Live Web Search" class="w-7 h-7 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-primary transition-colors cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[16px]">travel_explore</span>
+              </button>
+              <button id="voice-toggle-btn" title="Toggle Voice Output" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-high/60 text-primary hover:bg-surface-container-highest transition-colors cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[14px]">volume_up</span>
+                <span id="voice-state-text" class="font-label-sm text-[9px] font-bold">VOICE: ON</span>
+              </button>
+              <button id="mic-action-btn" title="Push To Talk Microphone" class="w-7 h-7 flex items-center justify-center rounded-full bg-primary-container/15 text-primary hover:bg-primary-container hover:text-on-primary-fixed transition-all cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[15px]">mic</span>
+              </button>
+              <input id="prompt-input" type="text" placeholder="Message ROXI Core (Press Enter to transmit)..." class="flex-1 bg-surface-container-low/90 border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary-container/80 transition-all"/>
+              <button id="send-msg-btn" title="Send" class="w-8 h-8 rounded-xl bg-primary-container text-on-primary-fixed flex items-center justify-center hover:shadow-[0_0_12px_rgba(0,217,255,0.5)] transition-all cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[16px]">send</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ===== RIGHT COLUMN (3 cols): Operations & Subsystems ===== -->
+        <div class="col-span-3 h-full flex flex-col gap-2.5 overflow-hidden">
+          
+          <!-- 1. Telegram Bridge (Clean, elegant) -->
+          <div class="bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3 border border-white/[0.06] shadow-lg flex flex-col gap-2 shrink-0">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[17px]">send_and_archive</span>
+                <span class="font-headline-md font-bold text-xs text-on-surface">Telegram Bridge</span>
+              </div>
+              <div id="tg-status-indicator" class="flex items-center gap-1 font-label-sm text-[10px] bg-tertiary/10 border border-tertiary/20 px-2 py-0.5 rounded-full text-tertiary font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_6px_#54febf] animate-pulse"></span> ONLINE
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <button id="tg-server-toggle" class="flex-1 py-1 rounded-lg bg-surface-container-high/80 hover:bg-surface-container-highest text-primary font-label-md text-[10px] font-bold border border-primary-container/20 transition-all cursor-pointer">
+                <span id="tg-btn-label">STOP SERVER</span>
+              </button>
+              <button id="tg-refresh-btn" title="Refresh Feed" class="w-6 h-6 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary transition-colors cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[14px]">refresh</span>
+              </button>
+            </div>
+
+            <!-- Hidden simulation pills preserved for JS handlers & automated tests -->
+            <div class="hidden">
+              <button data-status="STARTING" class="tg-state-pill">STARTING</button>
+              <button data-status="ONLINE" class="tg-state-pill">ONLINE</button>
+              <button data-status="STOPPING" class="tg-state-pill">STOPPING</button>
+              <button data-status="OFFLINE" class="tg-state-pill">OFFLINE</button>
+              <button data-status="ERROR" class="tg-state-pill">ERROR</button>
+            </div>
+
+            <!-- Mini Terminal Feed Box -->
+            <div id="tg-terminal-feed" class="h-16 bg-black/40 p-2 rounded-xl border border-white/[0.04] overflow-y-auto custom-scroll font-mono text-[10px] text-on-surface-variant/90 leading-relaxed">
+              <div class="text-tertiary">[DAEMON] Bound to 127.0.0.1:8081</div>
+              <div>[INFO] MTProto loop active (0 dropped)</div>
+              <div>[READY] Voice & doc pipeline online</div>
+            </div>
+          </div>
+
+          <!-- 2. System Subsystems (8 Tools Matrix, clean minimalist grid) -->
+          <div class="bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3 border border-white/[0.06] shadow-lg flex flex-col gap-2 shrink-0">
+            <div class="flex items-center justify-between">
+              <span class="font-label-sm text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">Tools Matrix</span>
+              <span class="font-label-sm text-[9px] text-primary">8 TOOLS</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-tool="fs" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-primary text-[16px]">folder_open</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Files</span>
+              </button>
+              <button data-tool="term" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-tertiary text-[16px]">terminal</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">CLI</span>
+              </button>
+              <button data-tool="web" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-secondary text-[16px]">travel_explore</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Web</span>
+              </button>
+              <button data-tool="desktop" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-primary text-[16px]">desktop_windows</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Desktop</span>
+              </button>
+              <button data-tool="image" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[#FFB547] text-[16px]">image</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Image</span>
+              </button>
+              <button data-tool="doc" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-secondary text-[16px]">description</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Doc</span>
+              </button>
+              <button data-tool="phone" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-primary text-[16px]">phone_android</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Phone</span>
+              </button>
+              <button data-tool="memory" class="tool-matrix-btn flex flex-col items-center justify-center p-2 rounded-xl bg-surface-container/60 hover:bg-surface-container-high border border-white/[0.04] transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[#C084FC] text-[16px]">neurology</span>
+                <span class="font-label-sm text-[9px] text-on-surface-variant mt-0.5">Memory</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Hardware Deck (Spacious, clean) -->
+          <div class="flex-1 min-h-0 bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3 border border-white/[0.06] shadow-lg flex flex-col justify-between overflow-hidden">
+            <div class="flex items-center justify-between pb-1 border-b border-white/[0.04]">
+              <span class="font-label-sm text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">System Status</span>
+              <span class="font-label-sm text-[9px] text-tertiary">Intel i7 12th Gen</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-on-surface-variant">GPU Load</span>
+                <span id="gpu-val" class="font-mono text-primary font-bold">41°C / 24%</span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-on-surface-variant">Memory</span>
+                <span class="font-mono text-secondary font-bold">7.2 / 16.0 GB</span>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-white/[0.04]">
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Synapse Intent Routing</span>
+                <span class="text-tertiary font-bold">99.4%</span>
+              </div>
+              <div class="h-1 bg-surface-container-highest rounded overflow-hidden">
+                <div class="h-full bg-tertiary w-[99%]"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: PERSONALITY STUDIO ==================== -->
+    <div id="view-personality-studio" class="workspace-view hidden h-full w-full p-3 overflow-hidden flex flex-col gap-2.5">
+      <!-- Synapse Classifier Banner -->
+      <div class="h-11 bg-surface-container-low/80 backdrop-blur-md rounded-2xl px-4 border border-white/[0.06] shadow flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-[18px]">psychology</span>
+            <span class="font-headline-md font-bold text-xs text-on-surface">Synapse Intent Classifier</span>
+          </div>
+          <div class="h-3.5 w-[1px] bg-white/[0.08]"></div>
+          <div class="flex items-center gap-2">
+            <span class="font-label-sm text-[10px] text-on-surface-variant">FastText Intent Auto-Route:</span>
+            <button id="toggle-autoroute" class="flex items-center bg-primary-container px-2 py-0.5 rounded-full text-on-primary-fixed cursor-pointer transition-all">
+              <span class="w-3.5 h-3.5 rounded-full bg-black/60 mr-1"></span>
+              <span id="auto-route-label" class="font-label-sm text-[10px] font-bold">ENABLED</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-on-surface-variant text-[10px]">Active Companion:</span>
+          <span id="global-active-persona" class="font-bold text-primary font-headline-md">REX</span>
+        </div>
+      </div>
+
+      <!-- 4 Columns Persona Grid -->
+      <div class="flex-1 min-h-0 grid grid-cols-4 gap-3 overflow-hidden">
+        <!-- REX Card -->
+        <div id="card-rex" data-personality="rex" class="persona-card bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3.5 border border-white/[0.06] shadow-lg flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.04]">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-[#00D4FF]/20 border border-[#00D4FF] flex items-center justify-center">
+                <span class="font-bold text-[#00D4FF] text-xs">RX</span>
+              </div>
+              <div>
+                <h3 class="font-headline-md font-bold text-sm text-primary">REX</h3>
+                <p class="font-label-sm text-[10px] text-on-surface-variant">Everyday Companion</p>
+              </div>
+            </div>
+            <span class="font-label-sm text-[9px] bg-surface-container-high px-2 py-0.5 rounded-full text-primary">Qwen 2.5</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Sarcasm Index</span>
+                <span id="val-rex-sarcasm" class="text-primary font-bold">88%</span>
+              </div>
+              <input type="range" min="0" max="100" value="88" class="persona-slider w-full accent-primary" data-target="val-rex-sarcasm"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Humor Ratio</span>
+                <span id="val-rex-humor" class="text-primary font-bold">92%</span>
+              </div>
+              <input type="range" min="0" max="100" value="92" class="persona-slider w-full accent-primary" data-target="val-rex-humor"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Formality Level</span>
+                <span id="val-rex-formality" class="text-primary font-bold">14%</span>
+              </div>
+              <input type="range" min="0" max="100" value="14" class="persona-slider w-full accent-primary" data-target="val-rex-formality"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Expression Intensity</span>
+                <span id="val-rex-expr" class="text-primary font-bold">90%</span>
+              </div>
+              <input type="range" min="0" max="100" value="90" class="persona-slider w-full accent-primary" data-target="val-rex-expr"/>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
+            <button onclick="window.previewVoice('rex')" class="flex-1 py-1.5 rounded-xl bg-surface-container-high/60 hover:bg-surface-container-highest text-[10px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Preview Voice</button>
+            <button onclick="window.selectPersona('rex')" class="flex-1 py-1.5 rounded-xl bg-primary-container hover:bg-primary-container/80 text-[10px] font-label-md text-on-primary-fixed font-bold transition-all">ACTIVATE</button>
+          </div>
+        </div>
+
+        <!-- ARIA Card -->
+        <div id="card-aria" data-personality="aria" class="persona-card bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3.5 border border-white/[0.06] shadow-lg flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.04]">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-[#38BDF8]/20 border border-[#38BDF8] flex items-center justify-center">
+                <span class="font-bold text-[#38BDF8] text-xs">AR</span>
+              </div>
+              <div>
+                <h3 class="font-headline-md font-bold text-sm text-secondary">ARIA</h3>
+                <p class="font-label-sm text-[10px] text-on-surface-variant">Intelligent Teacher</p>
+              </div>
+            </div>
+            <span class="font-label-sm text-[9px] bg-surface-container-high px-2 py-0.5 rounded-full text-secondary">DeepSeek 7B</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Socratic Depth</span>
+                <span id="val-aria-depth" class="text-secondary font-bold">95%</span>
+              </div>
+              <input type="range" min="0" max="100" value="95" class="persona-slider w-full accent-secondary" data-target="val-aria-depth"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Patience Factor</span>
+                <span id="val-aria-patience" class="text-secondary font-bold">98%</span>
+              </div>
+              <input type="range" min="0" max="100" value="98" class="persona-slider w-full accent-secondary" data-target="val-aria-patience"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Step Breakdown</span>
+                <span id="val-aria-step" class="text-secondary font-bold">90%</span>
+              </div>
+              <input type="range" min="0" max="100" value="90" class="persona-slider w-full accent-secondary" data-target="val-aria-step"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Clarity Level</span>
+                <span id="val-aria-clarity" class="text-secondary font-bold">94%</span>
+              </div>
+              <input type="range" min="0" max="100" value="94" class="persona-slider w-full accent-secondary" data-target="val-aria-clarity"/>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
+            <button onclick="window.previewVoice('aria')" class="flex-1 py-1.5 rounded-xl bg-surface-container-high/60 hover:bg-surface-container-highest text-[10px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Preview Voice</button>
+            <button onclick="window.selectPersona('aria')" class="flex-1 py-1.5 rounded-xl bg-secondary hover:bg-secondary/80 text-[10px] font-label-md text-on-secondary font-bold transition-all">ACTIVATE</button>
+          </div>
+        </div>
+
+        <!-- EVA Card -->
+        <div id="card-eva" data-personality="eva" class="persona-card bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3.5 border border-white/[0.06] shadow-lg flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.04]">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-[#C084FC]/20 border border-[#C084FC] flex items-center justify-center">
+                <span class="font-bold text-[#C084FC] text-xs">EV</span>
+              </div>
+              <div>
+                <h3 class="font-headline-md font-bold text-sm text-[#C084FC]">EVA</h3>
+                <p class="font-label-sm text-[10px] text-on-surface-variant">Social Coach</p>
+              </div>
+            </div>
+            <span class="font-label-sm text-[9px] bg-surface-container-high px-2 py-0.5 rounded-full text-[#C084FC]">Mistral 7B</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Empathetic Attunement</span>
+                <span id="val-eva-empathy" class="text-[#C084FC] font-bold">96%</span>
+              </div>
+              <input type="range" min="0" max="100" value="96" class="persona-slider w-full accent-[#C084FC]" data-target="val-eva-empathy"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Conflict De-escalation</span>
+                <span id="val-eva-conflict" class="text-[#C084FC] font-bold">92%</span>
+              </div>
+              <input type="range" min="0" max="100" value="92" class="persona-slider w-full accent-[#C084FC]" data-target="val-eva-conflict"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Emotional Nuance</span>
+                <span id="val-eva-nuance" class="text-[#C084FC] font-bold">89%</span>
+              </div>
+              <input type="range" min="0" max="100" value="89" class="persona-slider w-full accent-[#C084FC]" data-target="val-eva-nuance"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Active Listening</span>
+                <span id="val-eva-listen" class="text-[#C084FC] font-bold">95%</span>
+              </div>
+              <input type="range" min="0" max="100" value="95" class="persona-slider w-full accent-[#C084FC]" data-target="val-eva-listen"/>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
+            <button onclick="window.previewVoice('eva')" class="flex-1 py-1.5 rounded-xl bg-surface-container-high/60 hover:bg-surface-container-highest text-[10px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Preview Voice</button>
+            <button onclick="window.selectPersona('eva')" class="flex-1 py-1.5 rounded-xl bg-[#C084FC] hover:bg-[#C084FC]/80 text-[10px] font-label-md text-black font-bold transition-all">ACTIVATE</button>
+          </div>
+        </div>
+
+        <!-- VICTOR Card -->
+        <div id="card-victor" data-personality="victor" class="persona-card bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-3.5 border border-white/[0.06] shadow-lg flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.04]">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-[#2563EB]/20 border border-[#2563EB] flex items-center justify-center">
+                <span class="font-bold text-[#2563EB] text-xs">VC</span>
+              </div>
+              <div>
+                <h3 class="font-headline-md font-bold text-sm text-secondary">VICTOR</h3>
+                <p class="font-label-sm text-[10px] text-on-surface-variant">Business Strategist</p>
+              </div>
+            </div>
+            <span class="font-label-sm text-[9px] bg-surface-container-high px-2 py-0.5 rounded-full text-secondary">Llama 70B</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Bottom-Line Density</span>
+                <span id="val-vic-density" class="text-secondary font-bold">95%</span>
+              </div>
+              <input type="range" min="0" max="100" value="95" class="persona-slider w-full accent-secondary" data-target="val-vic-density"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Risk Modeling</span>
+                <span id="val-vic-risk" class="text-secondary font-bold">91%</span>
+              </div>
+              <input type="range" min="0" max="100" value="91" class="persona-slider w-full accent-secondary" data-target="val-vic-risk"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">ROI Focus</span>
+                <span id="val-vic-roi" class="text-secondary font-bold">97%</span>
+              </div>
+              <input type="range" min="0" max="100" value="97" class="persona-slider w-full accent-secondary" data-target="val-vic-roi"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-on-surface-variant">Brevity Index</span>
+                <span id="val-vic-brevity" class="text-secondary font-bold">94%</span>
+              </div>
+              <input type="range" min="0" max="100" value="94" class="persona-slider w-full accent-secondary" data-target="val-vic-brevity"/>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
+            <button onclick="window.previewVoice('victor')" class="flex-1 py-1.5 rounded-xl bg-surface-container-high/60 hover:bg-surface-container-highest text-[10px] font-label-md text-on-surface-variant hover:text-on-surface transition-all">Preview Voice</button>
+            <button onclick="window.selectPersona('victor')" class="flex-1 py-1.5 rounded-xl bg-secondary hover:bg-secondary/80 text-[10px] font-label-md text-on-secondary font-bold transition-all">ACTIVATE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: SYSTEM SETTINGS ==================== -->
+    <div id="view-settings" class="workspace-view hidden h-full w-full p-3 overflow-hidden flex gap-3">
+      <!-- Left Settings Navigation Rail -->
+      <div class="w-56 bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-2.5 border border-white/[0.06] shadow-lg flex flex-col gap-1 shrink-0">
+        <span class="font-label-sm text-[10px] uppercase tracking-widest text-on-surface-variant font-bold px-2 py-1">Settings</span>
+        <button id="tab-btn-avatar" onclick="window.switchCategory('avatar')" class="category-nav-btn text-left px-3 py-2 rounded-xl text-xs font-label-md bg-surface-container-high text-primary font-bold">Avatar & Robotic Eyes</button>
+        <button id="tab-btn-models" onclick="window.switchCategory('models')" class="category-nav-btn text-left px-3 py-2 rounded-xl text-xs font-label-md text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface">AI & Local Models</button>
+        <button id="tab-btn-general" onclick="window.switchCategory('general')" class="category-nav-btn text-left px-3 py-2 rounded-xl text-xs font-label-md text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface">General Preferences</button>
+        <button id="tab-btn-voice" onclick="window.switchCategory('voice')" class="category-nav-btn text-left px-3 py-2 rounded-xl text-xs font-label-md text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface">Voice & Audio</button>
+        <button id="tab-btn-telegram" onclick="window.switchCategory('telegram')" class="category-nav-btn text-left px-3 py-2 rounded-xl text-xs font-label-md text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface">Telegram Bridge</button>
+        <button id="tab-btn-security" onclick="window.switchCategory('security')" class="category-nav-btn text-left px-3 py-2 rounded-xl text-xs font-label-md text-on-surface-variant hover:bg-surface-container-high/60 hover:text-on-surface">Security & Permissions</button>
+      </div>
+
+      <!-- Right Settings Content Panel -->
+      <div id="settings-scroll-area" class="flex-1 h-full bg-surface-container-low/80 backdrop-blur-md rounded-2xl p-4 border border-white/[0.06] shadow-lg overflow-y-auto custom-scroll">
+        
+        <!-- SECTION: AVATAR & ROBOTIC EYES -->
+        <div id="section-avatar" class="config-section flex flex-col gap-3.5">
+          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+            <div>
+              <h2 class="font-headline-md font-bold text-sm text-primary">Avatar & Robotic Eye Controls</h2>
+              <p class="font-label-sm text-[11px] text-on-surface-variant">Luminous vector shapes, photon wavelengths, and 18 signature robotic emotions.</p>
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <span class="text-xs text-on-surface-variant">Digital Eyes Active:</span>
+              <input type="checkbox" id="setting-anim-toggle" checked class="w-4 h-4 accent-primary"/>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <!-- Left: Shape & Photon Color -->
+            <div class="flex flex-col gap-2.5 bg-surface-container/60 p-3 rounded-xl border border-white/[0.04]">
+              <span class="font-label-sm text-[10px] uppercase font-bold text-on-surface-variant">Geometry & Wavelength</span>
+              
+              <div>
+                <label class="text-xs text-on-surface-variant block mb-1">Eye Contour Shape</label>
+                <select id="setting-eye-shape" class="w-full bg-surface-container-low border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary">
+                  <option value="rounded-rect" selected>Rounded Rectangle (Default)</option>
+                  <option value="oval">Oval Contour</option>
+                  <option value="circle">Circular Lens</option>
+                  <option value="curved">Curved Eyelid</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-on-surface-variant">Photon Wavelength</span>
+                  <span id="active-color-code" class="text-primary font-mono font-bold">#00d9ff</span>
+                </div>
+                <input type="hidden" id="setting-eye-color" value="#00d9ff"/>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" onclick="window.setEyeGlow('#00d9ff', 'rgba(0,217,255,0.45)')" class="w-6 h-6 rounded-full bg-[#00d9ff] border-2 border-white/60 shadow-[0_0_8px_#00d9ff]" title="Cyan"></button>
+                  <button type="button" onclick="window.setEyeGlow('#54febf', 'rgba(84,254,191,0.45)')" class="w-6 h-6 rounded-full bg-[#54febf] border border-white/20" title="Emerald"></button>
+                  <button type="button" onclick="window.setEyeGlow('#c084fc', 'rgba(192,132,252,0.45)')" class="w-6 h-6 rounded-full bg-[#c084fc] border border-white/20" title="Violet"></button>
+                  <button type="button" onclick="window.setEyeGlow('#f59e0b', 'rgba(245,158,11,0.45)')" class="w-6 h-6 rounded-full bg-[#f59e0b] border border-white/20" title="Amber"></button>
+                  <button type="button" onclick="window.setEyeGlow('#f43f5e', 'rgba(244,63,94,0.45)')" class="w-6 h-6 rounded-full bg-[#f43f5e] border border-white/20" title="Rose"></button>
+                  <button type="button" onclick="window.setEyeGlow('#ef4444', 'rgba(239,68,68,0.45)')" class="w-6 h-6 rounded-full bg-[#ef4444] border border-white/20" title="Crimson"></button>
+                </div>
+              </div>
+
+              <!-- 18-Emotion Tester Dropdown -->
+              <div>
+                <label class="text-xs text-on-surface-variant block mb-1">18-Emotion Tester Dropdown</label>
+                <select id="setting-expr-select" class="w-full bg-surface-container-low border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-primary font-bold focus:outline-none focus:border-primary">
+                  <option value="normal">Normal</option>
+                  <option value="happy">Happy</option>
+                  <option value="excited">Excited</option>
+                  <option value="sad">Sad</option>
+                  <option value="angry">Angry</option>
+                  <option value="confused">Confused</option>
+                  <option value="curious">Curious</option>
+                  <option value="surprised">Surprised</option>
+                  <option value="sleepy">Sleepy</option>
+                  <option value="bored">Bored</option>
+                  <option value="sarcastic">Sarcastic</option>
+                  <option value="thinking">Thinking</option>
+                  <option value="listening">Listening</option>
+                  <option value="speaking">Speaking</option>
+                  <option value="focused">Focused</option>
+                  <option value="loving">Loving</option>
+                  <option value="embarrassed">Embarrassed</option>
+                  <option value="playful">Playful</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Right: Physics & Sliders -->
+            <div class="flex flex-col gap-2.5 bg-surface-container/60 p-3 rounded-xl border border-white/[0.04]">
+              <span class="font-label-sm text-[10px] uppercase font-bold text-on-surface-variant">Ocular Physics & Dynamics</span>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-on-surface-variant">Eye Scale</span>
+                  <span id="val-eye-scale" class="text-primary font-bold">100%</span>
+                </div>
+                <input type="range" id="setting-eye-scale" min="70" max="140" value="100" class="w-full accent-primary"/>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-on-surface-variant">Glow Bloom Intensity</span>
+                  <span id="val-eye-glow" class="text-primary font-bold">100%</span>
+                </div>
+                <input type="range" id="setting-eye-glow" min="20" max="180" value="100" class="w-full accent-primary"/>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-on-surface-variant">Animation Velocity</span>
+                  <span id="val-anim-speed" class="text-primary font-bold">1.0x</span>
+                </div>
+                <input type="range" id="setting-anim-speed" min="50" max="200" value="100" class="w-full accent-primary"/>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-on-surface-variant">Blinking Frequency</span>
+                  <span id="val-blink-freq" class="text-primary font-bold">1.0x</span>
+                </div>
+                <input type="range" id="setting-blink-freq" min="30" max="250" value="100" class="w-full accent-primary"/>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-on-surface-variant">Expression Intensity</span>
+                  <span id="val-expr-intensity" class="text-primary font-bold">100%</span>
+                </div>
+                <input type="range" id="setting-expr-intensity" min="30" max="150" value="100" class="w-full accent-primary"/>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: MODELS -->
+        <div id="section-models" class="config-section hidden flex flex-col gap-2.5">
+          <h2 class="font-headline-md font-bold text-sm text-primary">AI & Local Model Routing</h2>
+          <div class="bg-surface-container/60 p-3 rounded-xl flex flex-col gap-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-on-surface-variant">Primary Local Model:</span>
+              <span class="font-bold text-primary">qwen2.5:1.5b</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-on-surface-variant">Complex Reasoning Model:</span>
+              <span class="font-bold text-secondary">deepseek-r1:7b</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: GENERAL -->
+        <div id="section-general" class="config-section hidden flex flex-col gap-2.5">
+          <h2 class="font-headline-md font-bold text-sm text-primary">General Preferences</h2>
+          <div class="bg-surface-container/60 p-3 rounded-xl text-xs">
+            <p class="text-on-surface-variant">Dark Cyber-HUD theme active. Autostart daemon enabled.</p>
+          </div>
+        </div>
+
+        <!-- SECTION: VOICE -->
+        <div id="section-voice" class="config-section hidden flex flex-col gap-2.5">
+          <h2 class="font-headline-md font-bold text-sm text-primary">Voice & Audio Engine</h2>
+          <div class="bg-surface-container/60 p-3 rounded-xl text-xs">
+            <p class="text-on-surface-variant">EdgeTTS / Faster-Whisper pipeline connected.</p>
+          </div>
+        </div>
+
+        <!-- SECTION: TELEGRAM -->
+        <div id="section-telegram" class="config-section hidden flex flex-col gap-2.5">
+          <h2 class="font-headline-md font-bold text-sm text-primary">Telegram Bridge Settings</h2>
+          <div class="bg-surface-container/60 p-3 rounded-xl text-xs">
+            <p class="text-on-surface-variant">Bot Token configured in .env. Allowlist verification active.</p>
+          </div>
+        </div>
+
+        <!-- SECTION: SECURITY -->
+        <div id="section-security" class="config-section hidden flex flex-col gap-2.5">
+          <h2 class="font-headline-md font-bold text-sm text-primary">Security & Permissions</h2>
+          <div class="bg-surface-container/60 p-3 rounded-xl text-xs">
+            <p class="text-on-surface-variant">L1 tools automated. L2/L3 actions require user confirmation.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 4: TELEGRAM WORKSTATION ==================== -->
+    <div id="view-telegram" class="workspace-view hidden h-full w-full p-3 overflow-hidden flex flex-col gap-2.5">
+      <!-- Daemon Hook Strip -->
+      <div class="h-11 bg-surface-container-low/80 backdrop-blur-md rounded-2xl px-4 border border-white/[0.06] shadow flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[18px]">terminal</span>
+          <span class="font-headline-md font-bold text-xs text-on-surface">Telegram Bot Daemon Host</span>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-mono">
+          <span class="text-on-surface-variant">PID: <strong class="text-primary">18492</strong></span>
+          <span class="text-on-surface-variant">PORT: <strong class="text-primary">8081</strong></span>
+          <span class="text-on-surface-variant">STATUS: <strong class="text-tertiary">ACTIVE</strong></span>
+        </div>
+      </div>
+
+      <!-- 4-Stat Counters Bento -->
+      <div class="grid grid-cols-4 gap-3 shrink-0">
+        <div class="bg-surface-container-low/80 backdrop-blur-md p-3 rounded-2xl border border-white/[0.06] text-center">
+          <span class="text-on-surface-variant text-[10px] block uppercase font-bold">Incoming Packets</span>
+          <span class="font-bold text-primary text-base">1,428</span>
+        </div>
+        <div class="bg-surface-container-low/80 backdrop-blur-md p-3 rounded-2xl border border-white/[0.06] text-center">
+          <span class="text-on-surface-variant text-[10px] block uppercase font-bold">Tool Dispatches</span>
+          <span class="font-bold text-tertiary text-base">312</span>
+        </div>
+        <div class="bg-surface-container-low/80 backdrop-blur-md p-3 rounded-2xl border border-white/[0.06] text-center">
+          <span class="text-on-surface-variant text-[10px] block uppercase font-bold">Failed Requests</span>
+          <span class="font-bold text-error text-base">0</span>
+        </div>
+        <div class="bg-surface-container-low/80 backdrop-blur-md p-3 rounded-2xl border border-white/[0.06] text-center">
+          <span class="text-on-surface-variant text-[10px] block uppercase font-bold">Avg Latency</span>
+          <span class="font-bold text-secondary text-base">142ms</span>
+        </div>
+      </div>
+
+      <!-- Interactive Terminal Log Feed -->
+      <div class="flex-1 min-h-0 bg-black/60 rounded-2xl p-3.5 border border-white/[0.06] shadow-xl flex flex-col gap-2 overflow-hidden">
+        <div class="flex items-center justify-between pb-1.5 border-b border-white/[0.06] shrink-0">
+          <span class="font-mono text-xs text-primary font-bold">>_ roxi_telegram_daemon.log</span>
+          <div class="flex items-center gap-2">
+            <button onclick="window.clearTgTerminal()" class="px-2.5 py-1 rounded-lg bg-surface-container-high/60 hover:bg-surface-container-highest text-[10px] text-on-surface-variant hover:text-on-surface">Clear Feed</button>
+            <button onclick="window.pingTgDaemon()" class="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-fixed font-bold text-[10px]">Ping Test</button>
+          </div>
+        </div>
+        <div id="full-tg-terminal" class="flex-1 min-h-0 overflow-y-auto custom-scroll font-mono text-[11px] text-on-surface-variant space-y-1">
+          <div class="text-tertiary">[DAEMON] Initializing Telegram bridge socket on 127.0.0.1:8081...</div>
+          <div>[AUTH] Verified bot token SHA256 checksum. Validated.</div>
+          <div>[TELEMETRY] Attached to ROXI Core Event Bus.</div>
+          <div>[READY] Listening for voice messages, study triggers, and command payloads.</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== MODALS FOR WORKSPACE RAILS ==================== -->
+  
+  <!-- 1. Memory Matrix Modal -->
+  <div id="modal-memory" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-surface-container-low rounded-2xl border border-white/[0.08] shadow-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">neurology</span>
+          <h3 class="font-headline-md font-bold text-sm text-on-surface">Memory Matrix</h3>
+        </div>
+        <button onclick="window.closeModal('memory')" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="h-48 overflow-y-auto custom-scroll flex flex-col gap-2 text-xs" id="memory-list">
+        <div class="bg-surface-container p-2 rounded-xl flex justify-between items-center">
+          <span>User laptop specs: Intel Core i7 12th Gen, NVIDIA RTX 3050 Laptop GPU</span>
+          <span class="text-tertiary text-[10px] font-mono">PROFILE</span>
+        </div>
+        <div class="bg-surface-container p-2 rounded-xl flex justify-between items-center">
+          <span>Preferred local models: Qwen 2.5 1.5B (Fast), DeepSeek 7B (Thinking)</span>
+          <span class="text-primary text-[10px] font-mono">PREFERENCE</span>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2 border-t border-white/[0.06]">
+        <input type="text" id="new-memory-input" placeholder="Store a new fact or preference..." class="flex-1 bg-surface-container border border-white/[0.08] rounded-xl px-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary"/>
+        <button onclick="window.addMemory()" class="px-3 py-1.5 rounded-xl bg-primary-container text-on-primary-fixed font-bold text-xs">Save Fact</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Reminders Modal -->
+  <div id="modal-reminders" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-surface-container-low rounded-2xl border border-white/[0.08] shadow-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-[20px]">notifications_active</span>
+          <h3 class="font-headline-md font-bold text-sm text-on-surface">Scheduled Reminders</h3>
+        </div>
+        <button onclick="window.closeModal('reminders')" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="h-48 overflow-y-auto custom-scroll flex flex-col gap-2 text-xs" id="reminder-list">
+        <div class="bg-surface-container p-2 rounded-xl flex justify-between items-center">
+          <div>
+            <div class="font-bold text-primary">Daily Standup Briefing</div>
+            <div class="text-[10px] text-on-surface-variant">Scheduled: Every Day at 09:30 AM</div>
+          </div>
+          <button onclick="this.parentElement.remove()" class="text-error text-xs hover:underline">Dismiss</button>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2 border-t border-white/[0.06]">
+        <input type="text" id="new-reminder-input" placeholder="e.g. Call client at 4 PM..." class="flex-1 bg-surface-container border border-white/[0.08] rounded-xl px-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary"/>
+        <button onclick="window.addReminder()" class="px-3 py-1.5 rounded-xl bg-secondary text-on-secondary font-bold text-xs">Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Files & Storage Modal -->
+  <div id="modal-files" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-surface-container-low rounded-2xl border border-white/[0.08] shadow-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#FFB547] text-[20px]">folder_data</span>
+          <h3 class="font-headline-md font-bold text-sm text-on-surface">Files & Workspace Storage</h3>
+        </div>
+        <button onclick="window.closeModal('files')" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="flex justify-between items-center bg-surface-container p-2.5 rounded-xl text-xs">
+        <span>Storage Utilization: <strong>42.8 GB / 256 GB</strong></span>
+        <div class="w-32 h-2 bg-surface-container-highest rounded-full overflow-hidden">
+          <div class="h-full bg-primary-container w-[17%]"></div>
+        </div>
+      </div>
+      <div class="h-40 overflow-y-auto custom-scroll flex flex-col gap-1.5 text-xs font-mono">
+        <div class="bg-surface-container/60 p-2 rounded-xl flex justify-between items-center">
+          <span>data/notes/physics_lecture_notes.pdf</span>
+          <span class="text-on-surface-variant">2.4 MB</span>
+        </div>
+        <div class="bg-surface-container/60 p-2 rounded-xl flex justify-between items-center">
+          <span>data/media/voice_response_latest.mp3</span>
+          <span class="text-on-surface-variant">420 KB</span>
+        </div>
+      </div>
+      <div class="flex justify-end pt-2 border-t border-white/[0.06]">
+        <button onclick="window.closeModal('files')" class="px-3.5 py-1.5 rounded-xl bg-surface-container-high text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DESKTOP TOAST NOTIFICATION ==================== -->
+  <div id="desktop-toast" class="hidden fixed bottom-12 right-6 z-50 bg-surface-container-highest/90 backdrop-blur-md border border-primary-container/30 shadow-2xl px-4 py-2.5 rounded-2xl flex items-center gap-3 transition-all duration-300">
+    <span class="material-symbols-outlined text-primary text-[18px]">info</span>
+    <span id="toast-message" class="text-xs text-on-surface font-medium">ROXI Core is active.</span>
+  </div>
+
+  <!-- ==================== FOOTER (Fixed Bottom 32px, Subtle) ==================== -->
+  <footer class="fixed bottom-0 left-0 right-0 z-50 h-8 bg-surface-container-lowest/90 backdrop-blur-md border-t border-white/[0.04] flex items-center justify-between px-4 text-[10px] select-none text-on-surface-variant/80">
+    <div class="flex items-center gap-3 font-mono">
+      <span>VRAM: <strong id="footer-vram-val" class="text-secondary font-bold">1.8/4.0GB</strong></span>
+      <span>•</span>
+      <span>CPU: <strong id="footer-cpu-val" class="text-primary font-bold">18%</strong></span>
+      <span>•</span>
+      <span>GPU: <strong id="footer-gpu-val" class="text-tertiary font-bold">41°C</strong></span>
+    </div>
+    <div class="flex items-center gap-3 font-label-sm">
+      <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> 127.0.0.1:8765</span>
+      <span>•</span>
+      <span>Encrypted</span>
+      <span>•</span>
+      <span>ROXI v2.5</span>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>

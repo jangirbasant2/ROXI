@@ -1,0 +1,144 @@
+{
+  "project_name": "ROXI",
+  "analysis_date": "2026-11-04",
+  "project_purpose": "Local-first personal AI assistant and engineering study operating system for Basant Jangir (Mechanical Engineering student at RTU Kota). Provides autonomous tool execution, permission-gated security, multi-modal Telegram interaction, and an academic study brain (MECHSTUDY AI) with RAG, planner, and progress tracking.",
+  "technology_stack": [
+    "Python 3.12.10",
+    "Ollama 0.30.8 (local LLM inference: qwen3:4b, qwen2.5:3b, moondream, nomic-embed-text)",
+    "aiohttp (local HTTP, WebSocket & Server-Sent Events server)",
+    "SQLite (WAL mode, PRAGMA user_version forward migrations)",
+    "faster-whisper (local Speech-to-Text)",
+    "edge-tts / piper-tts (Text-to-Speech)",
+    "PyMuPDF / python-docx / python-pptx (document parsing)",
+    "Pillow / rembg (visual rendering, diagrams, background removal)",
+    "google-genai (optional cloud Gemini 2.5 Flash routing)",
+    "Twilio REST API (optional automated voice calls)"
+  ],
+  "entry_points": [
+    "main.py (interactive CLI)",
+    "main.py --serve telegram (Telegram conversational bot daemon)",
+    "main.py --serve ai (MECHSTUDY AI browser UI at http://127.0.0.1:8765/ai)",
+    "main.py --serve websocket (WebSocket phone server)",
+    "main.py --serve all (Telegram + WebSocket + MECHSTUDY AI UI)"
+  ],
+  "architecture_summary": "Modular, three-path architecture: 1) CLI autonomous tool loop (Plan -> Model -> Tool -> Confirm -> Observe -> Respond); 2) Telegram listener daemon handling text, voice notes, photos, and file queues; 3) MECHSTUDY AI server providing an authenticated browser dashboard with SSE chat streaming, document RAG, an academic schedule planner with conflict detection, and 32 permission-gated tools persisting to SQLite.",
+  "implemented_features": [
+    "CLI autonomous loop with permission gates (L0-L3)",
+    "File operations tools sandboxed in ROXI_WORKSPACE with path traversal guards",
+    "Terminal execution tool with regex blocking of dangerous patterns",
+    "Agent hierarchy (Supervisor coordinating Frontend, Backend, QA, and Reviewer)",
+    "Telegram multi-modal bot (text, links, whisper voice notes, moondream vision, study documents)",
+    "Visual Engine (programmatic formula sheets, flowcharts, mind maps, rembg background removal)",
+    "Universal document reader (PDF, DOCX, PPTX, TXT, MD with local vision OCR fallback)",
+    "MECHSTUDY AI web UI (clean dark/light UI at /ai with no external CDNs)",
+    "Academic study planner with real interval conflict detection and free-slot search",
+    "Hybrid RAG engine (Ollama nomic-embed-text embeddings + lexical overlap with page citations)",
+    "Academic tracking (real Pomodoro study timers, quiz/exam scores, weak-topic analysis)",
+    "Logging filter with automated redaction of API keys, tokens, and passwords"
+  ],
+  "partially_implemented_features": [
+    "Streaming reasoning filter in MECHSTUDY AI (strip_think works for non-streaming, but streaming token filter is missing)",
+    "Playwright browser automation (scaffolded in app/browser; requires 'playwright install chromium')",
+    "Desktop computer control (scaffolded in app/computer; requires pyautogui and mss)",
+    "Cloud Gemini routing (implemented via google-genai, dormant because GEMINI_API_KEY is empty)",
+    "Twilio phone calling (implemented via REST API, dormant because Twilio credentials are empty)"
+  ],
+  "missing_features": [
+    "Official Google Workspace integration (Gmail, Calendar, Drive tools are explicit configuration stubs)",
+    "GitHub full API client (tool checks for token presence, functionality unbuilt)",
+    "Push-to-talk voice input in the MECHSTUDY AI browser UI",
+    "Automated log rotation in app/core/logger.py"
+  ],
+  "known_issues": [
+    {
+      "id": "ISSUE-001",
+      "severity": "P0",
+      "description": "Log file runaway size: logs/roxi.log has reached 1.4 GB because FileHandler lacks rotation",
+      "affected_files": ["app/core/logger.py", "logs/roxi.log"]
+    },
+    {
+      "id": "ISSUE-002",
+      "severity": "P1",
+      "description": "Failing test test_leaked_thinking_is_hidden_from_stream_and_storage due to missing streaming think filter",
+      "affected_files": ["app/ai/orchestrator.py", "tests/test_ai_chat.py"]
+    },
+    {
+      "id": "ISSUE-003",
+      "severity": "P2",
+      "description": "Working tree has 30 uncommitted/untracked files implementing the entire MECHSTUDY AI package",
+      "affected_files": ["app/ai/*", "docs/*", "tests/test_ai_*"]
+    },
+    {
+      "id": "ISSUE-004",
+      "severity": "P2",
+      "description": "Low VRAM headroom on RTX 3050 (4 GB total, ~1.5 GB free) causing potential memory allocation crashes on large models or contexts",
+      "affected_files": [".env", "app/core/config.py"]
+    }
+  ],
+  "previous_work": {
+    "last_identifiable_task": "Implementation and verification of the MECHSTUDY AI Brain vertical slice",
+    "completed_work": [
+      "Created app/ai package (15 files) with SQLite persistence, RAG, academic planner, tools, and UI shell",
+      "Integrated AI routes into websocket_server.py at /ai and /api/ai/*",
+      "Fixed event loop concurrency in main.py serve mode",
+      "Normalized localhost to 127.0.0.1 to avoid Windows IPv6 resolution latency",
+      "Wrote comprehensive test suite (7 new test files, 54 passed)",
+      "Created detailed documentation in docs/ (IMPLEMENTATION_STATUS.md, AI_BRAIN_IMPLEMENTATION_PLAN.md, AI_BRAIN_USER_GUIDE.md)"
+    ],
+    "unresolved_work": [
+      "Missing streaming </think> filter in app/ai/orchestrator.py causing 1 test failure",
+      "Uncommitted Git working tree",
+      "Log file rotation not configured"
+    ],
+    "evidence_sources": [
+      "Git commit log (5b49bde, 5b96d4a)",
+      "Git status and git diff output",
+      "docs/IMPLEMENTATION_STATUS.md",
+      "docs/AI_BRAIN_IMPLEMENTATION_PLAN.md",
+      "logs/roxi.log tail entries",
+      "Automated pytest run results (132 passed, 1 failed, 1 skipped)"
+    ]
+  },
+  "verification": {
+    "checks_run": [
+      "python -m compileall -q app tests main.py (Syntax validation)",
+      "python -m pytest -q (Full test suite execution)",
+      "Ollama version query (http://127.0.0.1:11434/api/version)",
+      "Ollama installed models query (http://127.0.0.1:11434/api/tags)",
+      "NVIDIA GPU telemetry check (nvidia-smi)",
+      "Environment variable configuration presence check"
+    ],
+    "checks_passed": [
+      "Python syntax check (100% clean compilation)",
+      "Pre-existing test suite (78/78 tests passed)",
+      "AI test suite (54/55 tests passed, 1 skipped)",
+      "Ollama service check (v0.30.8 live, 15 models installed)",
+      "GPU telemetry check (RTX 3050 detected, CUDA 13.4)"
+    ],
+    "checks_failed": [
+      "tests/test_ai_chat.py::test_leaked_thinking_is_hidden_from_stream_and_storage (AssertionError: reasoning leak in stream)"
+    ],
+    "checks_not_run": [
+      "tests/test_ai_ollama.py::test_live_ollama_streams_and_strips_reasoning (Skipped by default; requires ROXI_AI_LIVE_TESTS=1)"
+    ]
+  },
+  "next_task": {
+    "title": "Implement streaming think filter in app/ai/orchestrator.py",
+    "reason": "Resolves the single failing test in the test suite and prevents reasoning monologue tokens from leaking to the web chat interface",
+    "affected_files": [
+      "app/ai/orchestrator.py",
+      "tests/test_ai_chat.py"
+    ],
+    "acceptance_criteria": [
+      "python -m pytest tests/test_ai_chat.py::test_leaked_thinking_is_hidden_from_stream_and_storage passes with 0 failures",
+      "Full pytest suite passes with 133 passed, 0 failed, 1 skipped",
+      "Streaming tokens emitted before or inside </think> are suppressed from client display and persistence"
+    ]
+  },
+  "assumptions_and_unknowns": [
+    "Assumption: Single-user local deployment on Windows with no public internet port exposure",
+    "Assumption: User intends to keep MECHSTUDY AI inside ROXI rather than maintaining a separate Electron app",
+    "Unknown: Whether user intends to provide Twilio or Gemini API keys in subsequent development sessions",
+    "Unknown: Whether MECHSTUDY OS desktop application running on host will run concurrently or be decommissioned"
+  ]
+}

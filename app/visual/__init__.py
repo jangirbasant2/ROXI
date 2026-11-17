@@ -140,9 +140,13 @@ def parse_request(text: str, has_ref: bool = False) -> VisualSpec:
 
 
 def is_visual_request(text: str) -> bool:
-    t = (text or "").lower()
+    low = (text or "").lower().strip()
+    # Guard against pure informational questions about images
+    if re.search(r"^(what is|explain|define|tell me about|kaise kaam karta hai|kya hota hai)\b", low):
+        if not re.search(r"\b(generate|create|make|draw|render|banao)\b", low):
+            return False
     return bool(re.search(
-        r"(image|images|tasveer|photo|poster|thumbnail|wallpaper|banner|diagram|"
-        r"infograph|mind.?map|flowchart|cheat.?sheet|wallpaper|upscale|sharper|"
-        r"background|cinematic|version|variation|banao.*(image|tasveer|poster)|"
-        r"generate.*(image|poster)|make.*(image|poster|thumbnail))", t))
+        r"(\b(generate|create|make|draw|render|produce|banao|dikhao|chahiye)\b.*(image|photo|picture|tasveer|poster|wallpaper|thumbnail|diagram|flowchart|mind\s*map|cheat\s*sheet))|"
+        r"((image|photo|picture|tasveer|poster|wallpaper|thumbnail|diagram|flowchart|mind\s*map|cheat\s*sheet).*(generate|create|make|draw|render|banao|dikhao))|"
+        r"(remove.*background|change.*background|background.*(blur|white|transparent|hatao|badlo))|"
+        r"(upscale|sharper|cinematic look)", low))

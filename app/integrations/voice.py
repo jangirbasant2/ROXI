@@ -1,22 +1,28 @@
 """Voice pipeline — speech-to-text in, text-to-speech out.
 
-- STT: faster-whisper, fully LOCAL (model ROXI_STT_MODEL, default "base" ~145 MB,
-  downloaded once to ~/.cache). Handles Telegram .oga voice notes directly.
-- TTS: edge-tts, natural voices incl. Hindi (voice ROXI_TTS_VOICE, default
-  "hi-IN-SwaraNeural"). Needs internet — same as Telegram itself.
-  Output is an MP3 file, sent via Telegram sendAudio.
-
-Both libraries are imported LAZILY so the rest of ROXI works without them:
-  pip install faster-whisper edge-tts
+- STT: faster-whisper, cached in memory (model ROXI_STT_MODEL, default "base").
+  Uses singleton caching so latency drops from 25s cold load to <2s warm transcription.
+- TTS: edge-tts (>=7.3.0) with natural voices for Hindi (hi-IN-SwaraNeural)
+  and Indian English (en-IN-NeerjaNeural), with text sanitization, rate control (-4%),
+  and high-bitrate MP3 generation.
+- Piper offline fallback with 128 kbps MP3 quality.
 """
 from __future__ import annotations
 
+import asyncio
 import os
+import re
+import threading
+import time
 from pathlib import Path
 
 from app.core.logger import get_logger
 
 log = get_logger("integrations.voice")
+
+_WHISPER_LOCK = threading.Lock()
+_WHISPER_INSTANCE = None
+_WHISPER_MODEL_NAME = None
 
 
 def stt_model() -> str:
@@ -27,23 +33,107 @@ def tts_voice() -> str:
     return os.getenv("ROXI_TTS_VOICE", "hi-IN-SwaraNeural").strip() or "hi-IN-SwaraNeural"
 
 
-def transcribe_file(path: str | Path, language: str = "hi") -> str:
-    """Speech → text. language='hi' covers Hindi+Hinglish; falls back to auto."""
-    try:
-        from faster_whisper import WhisperModel
-    except Exception:
-        raise RuntimeError("Voice input needs: pip install faster-whisper")
+def clean_text_for_speech(text: str) -> str:
+    """Sanitizes text for speech synthesis so neural voices speak clearly and naturally."""
+    if not text:
+        return ""
+    # Remove code blocks
+    t = re.sub(r"```[\s\S]*?```", " [code snippet] ", text)
+    # Remove inline code backticks
+    t = re.sub(r"`([^`]+)`", r"\1", t)
+    # Remove URLs
+    t = re.sub(r"https?://\S+", " link ", t)
+    # Remove markdown headers and formatting markers
+    t = re.sub(r"#{1,6}\s*", "", t)
+    t = re.sub(r"[*_~]{1,3}", "", t)
+    t = re.sub(r"^\s*[-*+]\s+", "", t, flags=re.MULTILINE)
+    t = re.sub(r"^\s*\d+[.)]\s+", "", t, flags=re.MULTILINE)
+    # Expand tech terms & abbreviations for natural pronunciation
+    t = re.sub(r"\bAI\b", "A.I.", t)
+    t = re.sub(r"\bOllama\b", "Oh-lama", t)
+    t = re.sub(r"\be\.g\.", "for example", t)
+    t = re.sub(r"\bi\.e\.", "that is", t)
+    t = re.sub(r"\betc\.", "etcetera", t)
+    t = re.sub(r"&", " and ", t)
+    t = re.sub(r"%", " percent ", t)
+    # Strip emojis and non-speech symbols while preserving letters, numbers, punctuation & Devanagari
+    clean_chars = [c for c in t if c.isalnum() or c.isspace() or c in ".,!?:;-\"'।॥"]
+    t = "".join(clean_chars)
+    return " ".join(t.split())
+
+
+def detect_voice_for_text(text: str, override: str | None = None) -> str:
+    """Intelligently detects whether text is Hindi/Hinglish or English and assigns the ideal voice."""
+    if override:
+        return override
+
+    env_voice = os.getenv("ROXI_TTS_VOICE", "").strip()
+    if env_voice and env_voice != "hi-IN-SwaraNeural":
+        return env_voice
+
+    has_devanagari = any("\u0900" <= ch <= "\u097F" for ch in text)
+    hindi_keywords = {
+        "aap", "kya", "hai", "hain", "kaise", "karo", "batao", "nahi",
+        "mera", "meri", "yeh", "woh", "accha", "shukriya", "namaste",
+        "bhi", "kar", "sakte", "liye", "hoon", "dost", "samajh", "theek",
+    }
+    words = set(re.findall(r"\b[a-z]+\b", text.lower()))
+    if has_devanagari or len(words.intersection(hindi_keywords)) >= 2:
+        return "hi-IN-SwaraNeural"
+    return "en-IN-NeerjaNeural"
+
+
+def extract_first_sentence(text: str) -> tuple[str, str]:
+    """Splits into (first_sentence, remainder) to support streaming voice replies."""
+    m = re.search(r"([.!?।\n])\s+", text)
+    if m:
+        idx = m.end()
+        return text[:idx].strip(), text[idx:].strip()
+    return text.strip(), ""
+
+
+def get_whisper_model():
+    """Returns singleton WhisperModel instance, avoiding expensive 20s+ re-loads."""
+    global _WHISPER_INSTANCE, _WHISPER_MODEL_NAME
+    req = stt_model()
+    with _WHISPER_LOCK:
+        if _WHISPER_INSTANCE is not None and _WHISPER_MODEL_NAME == req:
+            return _WHISPER_INSTANCE
+        try:
+            from faster_whisper import WhisperModel
+        except Exception:
+            raise RuntimeError("Voice input needs: pip install faster-whisper")
+        
+        try:
+            import ctranslate2
+            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+        except Exception:
+            device = "cpu"
+        compute_type = "float16" if device == "cuda" else "int8"
+
+        log.info("Loading WhisperModel '%s' on %s (%s)...", req, device, compute_type)
+        t0 = time.time()
+        _WHISPER_INSTANCE = WhisperModel(req, device=device, compute_type=compute_type)
+        _WHISPER_MODEL_NAME = req
+        log.info("WhisperModel '%s' loaded in %.2fs", req, time.time() - t0)
+        return _WHISPER_INSTANCE
+
+
+def transcribe_file(path: str | Path, language: str | None = None, beam_size: int = 1) -> str:
+    """Speech → text. Uses cached Whisper model with greedy/low beam for conversational speed."""
     p = str(path)
-    log.info("Transcribing %s with faster-whisper/%s", Path(p).name, stt_model())
+    log.info("Transcribing %s with faster-whisper/%s (beam=%d)", Path(p).name, stt_model(), beam_size)
+    t0 = time.time()
     try:
-        model = WhisperModel(stt_model(), device="cpu", compute_type="int8")
-        segments, info = model.transcribe(p, language=language, beam_size=5)
+        model = get_whisper_model()
+        segments, info = model.transcribe(p, language=language, beam_size=beam_size)
         text = " ".join(s.text.strip() for s in segments).strip()
-        log.info("Transcribed (%s, %.1fs audio) chars=%d",
-                 info.language, info.duration, len(text))
-        if not text:
-            # retry with auto-detect (speaker may use pure English)
-            segments, _ = model.transcribe(p, beam_size=5)
+        elapsed = time.time() - t0
+        log.info("Transcribed (%s, %.1fs audio) chars=%d in %.2fs",
+                 info.language, info.duration, len(text), elapsed)
+        if not text and language is not None:
+            # retry with auto-detect if initial language assumption was empty
+            segments, info = model.transcribe(p, beam_size=beam_size)
             text = " ".join(s.text.strip() for s in segments).strip()
         return text or "[inaudible]"
     except Exception as e:
@@ -60,7 +150,6 @@ PIPER_VOICE_URLS = (
 def _download(url: str, dest: Path, retries: int = 4) -> None:
     """Resumable download with retries (for flaky connections)."""
     import requests
-    import time
     part = dest.with_suffix(dest.suffix + ".part")
     for attempt in range(1, retries + 1):
         try:
@@ -105,8 +194,6 @@ def _speak_piper(clean: str, out: Path) -> Path:
     onnx = _ensure_piper_voice()
     v = PiperVoice.load(str(onnx))
     rate = v.config.sample_rate
-    # synthesize sentence-by-sentence into one WAV (Piper likes short chunks)
-    import re
     chunks = [c.strip() for c in re.split(r"(?<=[.!?।])\s+", clean) if c.strip()] or [clean]
     pcm_parts: list[bytes] = []
     for ch in chunks:
@@ -124,44 +211,59 @@ def _speak_piper(clean: str, out: Path) -> Path:
     with wave.open(str(wav_path), "rb") as w:
         pcm = w.readframes(w.getnframes())
     enc = lameenc.Encoder()
-    enc.set_bit_rate(64)
+    # High-quality 128 kbps MP3 encoding
+    enc.set_bit_rate(128)
     enc.set_in_sample_rate(rate)
     enc.set_channels(1)
-    enc.set_quality(5)
+    enc.set_quality(2)
     out.write_bytes(enc.encode(pcm) + enc.flush())
     wav_path.unlink(missing_ok=True)
     return out
 
 
-def speak_to_mp3(text: str, out_path: str | Path, voice: str | None = None) -> Path:
-    """Text → MP3 file. Tries edge-tts (natural), falls back to offline Piper."""
-    clean = " ".join((text or "").split())
+def speak_to_mp3(text: str, out_path: str | Path, voice: str | None = None, rate: str = "-4%", pitch: str = "+0Hz", volume: str = "+0%") -> Path:
+    """Text → high-quality MP3 file. Sanitizes text, auto-selects voice, uses edge-tts with Piper fallback."""
+    clean = clean_text_for_speech(text)
     if not clean:
-        raise RuntimeError("Nothing to speak.")
+        clean = "Main sun raha hoon."
     if len(clean) > 2000:
         clean = clean[:2000] + "…"
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
+    chosen_voice = detect_voice_for_text(clean, voice)
+
     try:
-        import asyncio
         import edge_tts
     except Exception:
         edge_tts = None
+
     if edge_tts is not None:
-        log.info("Synthesizing speech (edge-tts) voice=%s chars=%d", voice or tts_voice(), len(clean))
+        log.info("Synthesizing speech (edge-tts) voice=%s chars=%d rate=%s pitch=%s", chosen_voice, len(clean), rate, pitch)
+        t0 = time.time()
 
         async def _run() -> None:
-            await edge_tts.Communicate(clean, voice or tts_voice()).save(str(out))
+            communicate = edge_tts.Communicate(clean, chosen_voice, rate=rate, pitch=pitch, volume=volume)
+            await communicate.save(str(out))
 
         try:
-            asyncio.run(_run())
-            log.info("Voice reply saved (edge-tts): %s", out)
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                loop = None
+
+            if loop and loop.is_running():
+                # Running loop exists; execute in separate worker thread to prevent event loop collision
+                import concurrent.futures
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                    pool.submit(lambda: asyncio.run(_run())).result(timeout=45)
+            else:
+                asyncio.run(_run())
+
+            log.info("Voice reply saved in %.2fs (edge-tts): %s", time.time() - t0, out.name)
             return out
         except Exception as e:
-            log.warning("edge-tts failed (%s) — falling back to offline Piper", type(e).__name__)
-    else:
-        log.info("edge-tts not installed — using offline Piper")
+            log.warning("edge-tts failed (%s: %s) — falling back to offline Piper", type(e).__name__, e)
 
     log.info("Synthesizing speech (piper offline) chars=%d", len(clean))
     try:

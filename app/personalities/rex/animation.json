@@ -1,0 +1,33 @@
+{
+  "personality_id": "rex",
+  "avatar_mode": "eyes",
+  "eye_type": "robotic_expressive",
+  "color_primary": "#00D4FF",
+  "color_secondary": "#0284C7",
+  "color_glow": "rgba(0, 212, 255, 0.5)",
+  "color_aura": "rgba(0, 212, 255, 0.35)",
+  "pupil_style": "playful",
+  "breathe_speed": 1.9,
+  "head_sway_amplitude": 0.035,
+  "blink_interval_min": 2.0,
+  "blink_interval_max": 4.2,
+  "blink_duration": 140,
+  "saccade_frequency": 1.8,
+  "signature_emotions": [
+    "sarcastic",
+    "amused",
+    "bored",
+    "confused",
+    "curious",
+    "happy",
+    "annoyed",
+    "surprised"
+  ],
+  "default_emotion": "sarcastic",
+  "face_coords": {
+    "eye_left": [305, 380, 24],
+    "eye_right": [415, 380, 24],
+    "mouth": [360, 448, 32, 16],
+    "head_center": [360, 380]
+  }
+}

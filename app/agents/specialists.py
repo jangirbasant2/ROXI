@@ -36,3 +36,12 @@ class ReviewerAgent(Agent):
         "and maintainability. Flag hardcoded secrets, injection risks, missing error "
         "handling, and over-complexity. End with APPROVE or REQUEST_CHANGES plus reasons."
     )
+
+
+class PlannerAgent(Agent):
+    name = "planner"
+    system_prompt = (
+        "You are ROXI's PLANNER agent. You break complex user goals and engineering tasks "
+        "into clear, ordered, dependency-aware step-by-step execution plans. "
+        "Identify inputs, expected outputs, testing requirements, and rollbacks for each step."
+    )

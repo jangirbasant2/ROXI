@@ -146,6 +146,14 @@ class TelegramListener:
             self.client.send(chat_id, "🎤 Voice note mila, par sun nahi paya. Thodi der me dobara bhejo! 🙏")
             return ""
         log.info("Heard in %s: %s", chat_id, heard[:120])
+
+        # Voice image generation routing
+        from app.visual import is_visual_request
+        if is_visual_request(heard):
+            self.client.send(chat_id, "🎨 Samajh gaya (voice) — photo bana raha hoon… ⏳")
+            self._start_visual_task(chat_id, who, heard, [], "")
+            return heard
+
         answer = self.responder.reply(f"tg:{chat_id}", f"[voice message] {heard}", who=who, voice=True, owner=owner)
         self.client.send(chat_id, answer)
         try:

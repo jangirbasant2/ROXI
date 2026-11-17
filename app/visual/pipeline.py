@@ -126,8 +126,9 @@ def run_visual(spec: VisualSpec, ref_paths: list[str | Path], notes_text: str,
         outs = [PillowProvider().grade(ref_paths[0], spec.style or "cinematic")]
         provider = "pillow-local (filter grade — generative restyle nahi)"
     else:  # GENERATE_NEW / VARIATION / THUMBNAIL / WALLPAPER / POSTER / FACE_PRESERVATION-note
-        prompt = spec.subject
-        if spec.style:
+        from app.media.imagegen import clean_image_prompt
+        prompt = clean_image_prompt(spec.subject)
+        if spec.style and spec.style.lower() not in prompt.lower():
             prompt += f", {spec.style} style"
         prompt += ", high quality, detailed"
         if intent == "FACE_PRESERVATION":

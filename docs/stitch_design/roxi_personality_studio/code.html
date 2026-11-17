@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-background":"#dfe2ee","on-primary-fixed":"#001f26","outline-variant":"#3c494d","inverse-surface":"#dfe2ee","on-secondary-fixed-variant":"#004788","surface-bright":"#353942","secondary-fixed":"#d5e3ff","surface-container-high":"#262a33","on-secondary-fixed":"#001b3c","outline":"#859398","primary-container":"#00d9ff","tertiary-fixed":"#53febe","error":"#ffb4ab","on-secondary-container":"#002a55","surface-container-low":"#181c24","surface-container-highest":"#31353e","on-primary-fixed-variant":"#004e5d","secondary-container":"#3291ff","on-secondary":"#003061","tertiary-container":"#27e1a4","on-surface-variant":"#bbc9ce","tertiary":"#54febf","secondary-fixed-dim":"#a7c8ff","surface-container-lowest":"#0a0e16","primary-fixed":"#aeecff","on-error-container":"#ffdad6","on-tertiary":"#003826","surface":"#0f131b","on-tertiary-container":"#005f42","surface-variant":"#31353e","on-primary":"#003641","surface-container":"#1c2028","surface-tint":"#00d9ff","on-surface":"#dfe2ee","surface-dim":"#0f131b","primary-fixed-dim":"#00d9ff","on-tertiary-fixed-variant":"#005138","secondary":"#a7c8ff","on-tertiary-fixed":"#002114","inverse-on-surface":"#2c3039","inverse-primary":"#00687b","background":"#0f131b","error-container":"#93000a","primary":"#afecff","on-primary-container":"#005b6c","tertiary-fixed-dim":"#26e1a4","on-error":"#690005"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1rem","margin":"1rem","gutter-desktop":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-xl":"2.5rem","space-lg":"1.5rem","space-sm":"0.5rem","margin-desktop":"2rem"},"fontFamily":{"headline-lg-mobile":["Space Grotesk"],"headline-lg":["Space Grotesk"],"body-sm":["Plus Jakarta Sans"],"headline-xl":["Space Grotesk"],"label-lg":["JetBrains Mono"],"label-sm":["JetBrains Mono"],"body-lg":["Plus Jakarta Sans"],"headline-md":["Space Grotesk"],"label-md":["JetBrains Mono"],"headline-xl-mobile":["Space Grotesk"],"body-md":["Plus Jakarta Sans"]},"fontSize":{"headline-lg-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","letterSpacing":"0.01em","fontWeight":"400"}],"headline-xl":["3rem",{"lineHeight":"3.5rem","letterSpacing":"-0.03em","fontWeight":"600"}],"label-lg":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0.04em","fontWeight":"500"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.08em","fontWeight":"600"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-md":["1.375rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"500"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.06em","fontWeight":"500"}],"headline-xl-mobile":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-md":["0.9375rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}]}}}}</script></head><body class="bg-background font-body-md text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 z-50 h-14 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)] flex items-center justify-between px-space-md select-none"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-sm"><div class="w-3 h-3 rounded-full bg-primary-container shadow-[0_0_12px_rgba(0,217,255,0.8)]"></div><span class="font-headline-md text-headline-md tracking-wider text-primary uppercase">ROXI</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">v2.5 OS</span></div><div class="h-4 w-[1px] bg-outline-variant/40"></div><div class="flex items-center gap-space-xs px-2 py-0.5 rounded-full bg-surface-container-high"><div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div><span class="font-label-sm text-label-sm text-tertiary uppercase">ONLINE</span></div><div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low"><span class="material-symbols-outlined text-[14px] text-primary-fixed-dim">speed</span><span class="font-label-sm text-label-sm text-on-surface-variant">14ms Local</span></div><div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-surface-container-high"><span class="material-symbols-outlined text-[14px] text-secondary">memory</span><span class="font-label-sm text-label-sm text-secondary font-medium">[Qwen 2.5 1.5B]</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-low"><span class="font-label-sm text-label-sm text-on-surface-variant mr-1">VOICE</span><div class="w-1 h-2 rounded-full bg-primary/40"></div><div class="w-1 h-4 rounded-full bg-primary-container animate-pulse"></div><div class="w-1 h-3 rounded-full bg-primary/80"></div><div class="w-1 h-5 rounded-full bg-primary-container animate-pulse"></div><div class="w-1 h-2 rounded-full bg-primary/30"></div></div><div class="flex items-center gap-space-sm pl-2"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex items-center gap-1 bg-surface-container-high rounded p-0.5"><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">minimize</span></button><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">crop_square</span></button><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-error-container hover:text-error transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">close</span></button></div></div></div></header><aside class="fixed left-0 top-14 bottom-8 w-64 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex flex-col justify-between py-space-md"><div class="flex flex-col gap-space-md px-space-sm"><div class="px-space-md py-space-xs flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant">Workspace Rails</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">tune</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_-2px_rgba(0,217,255,0.4)]"><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[18px]">grid_view</span>Dashboard</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="conversations" href="#"><span class="material-symbols-outlined text-[18px]">forum</span>Conversations</a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg transition-all bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_-2px_rgba(0,217,255,0.4)]" data-path="personality-studio" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span>Personality Studio</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="memory" href="#"><span class="material-symbols-outlined text-[18px]">neurology</span>Memory</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="reminders" href="#"><span class="material-symbols-outlined text-[18px]">notifications_active</span>Reminders</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="files" href="#"><span class="material-symbols-outlined text-[18px]">folder_data</span>Files</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="task-history" href="#"><span class="material-symbols-outlined text-[18px]">history</span>Task History</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[18px]">settings</span>Settings</a></nav></div><div class="px-space-md"><div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Inference Engine</span><span class="w-2 h-2 rounded-full bg-tertiary"></span></div><div class="font-label-md text-label-md text-primary font-medium truncate">Active: Qwen 2.5 1.5B</div><div class="h-1 w-full rounded bg-surface-container-highest overflow-hidden"><div class="h-full bg-primary-container w-3/4 rounded shadow-[0_0_8px_rgba(0,217,255,0.6)]"></div></div></div></div></aside><div class="pl-64"><main class="pt-14 pb-8 min-h-screen bg-background w-full px-space-lg"><div class="flex flex-col w-full pb-16">
+<!-- Top Ambient Banner / Breadcrumb & Dynamic Status -->
+<div class="flex flex-col gap-space-sm pt-space-md mb-space-lg">
+<div class="flex items-center justify-between flex-wrap gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<span class="px-2 py-0.5 rounded bg-primary-container/20 text-primary font-label-sm text-label-sm uppercase tracking-wider">Module // 03</span>
+<span class="font-label-sm text-label-sm text-outline tracking-widest uppercase">Neural Matrix Config</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1 flex items-center gap-space-sm">
+          PERSONALITY STUDIO <span class="text-primary-container font-headline-md text-headline-md font-normal opacity-80">// SYNAPSE TUNER</span>
+</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl mt-0.5">
+          Configure cognitive models, linguistic styles, expressive eye behaviors, and vocal synthesis engines.
+        </p>
+</div>
+<!-- Top Global Bar: Automatic Routing Control & Classifier Engine -->
+<div class="flex items-center gap-space-md bg-surface-container-low px-space-md py-space-sm rounded-xl shadow-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">SYNAPSE CLASSIFIER</span>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></span>
+</div>
+<div class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary">alt_route</span>
+<span>FastText Intent v3.2 Active</span>
+</div>
+</div>
+<div class="h-8 w-px bg-surface-container-highest"></div>
+<div class="flex items-center gap-space-sm">
+<div class="flex flex-col text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">AUTO-ROUTE</span>
+<span class="font-label-md text-label-md text-primary font-bold tracking-wide" id="auto-route-label">ENABLED</span>
+</div>
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 flex items-center transition-all duration-300 shadow-[0_0_12px_rgba(0,217,255,0.4)]" id="toggle-autoroute">
+<span class="w-5 h-5 rounded-full bg-on-primary-fixed shadow-sm transform translate-x-6 transition-transform duration-300"></span>
+</button>
+</div>
+<div class="h-8 w-px bg-surface-container-highest"></div>
+<div class="flex items-center gap-2 bg-surface-container-high px-space-sm py-1 rounded-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ACTIVE PERSONA:</span>
+<span class="font-label-md text-label-md text-primary font-bold px-2 py-0.5 rounded bg-primary-container/20" id="global-active-persona">REX</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 4 Grid Columns for Personalities -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-desktop mb-space-xl">
+<!-- CARD 1: REX (Active Selection) -->
+<div class="persona-card cursor-pointer group relative flex flex-col justify-between rounded-xl bg-surface-container-high shadow-xl p-space-md transition-all duration-300 hover:shadow-[0_0_24px_-4px_rgba(0,217,255,0.3)]" id="card-rex" onclick="selectPersona('rex')">
+<div class="absolute -top-2.5 right-4 z-10">
+<span class="active-badge px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-fixed font-label-sm text-label-sm font-bold uppercase tracking-wider shadow-[0_0_12px_rgba(0,217,255,0.6)] flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary-fixed animate-ping"></span> ACTIVE CORE
+        </span>
+</div>
+<!-- Header Persona Info -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-primary-container shadow-[0_0_8px_#00D9FF]"></div>
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-wider">REX</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary uppercase bg-surface-container-lowest px-2 py-0.5 rounded">COMPANION</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Witty, honest, slightly sarcastic, highly colloquial. Built for continuous daily interaction and fluid desk banter.
+        </p>
+<!-- Expressive Digital Eye Module (Sarcastic Winking Slit) -->
+<div class="w-full h-28 rounded-lg bg-surface-container-lowest flex items-center justify-center relative overflow-hidden my-space-xs shadow-inner">
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary-container/10 via-transparent to-transparent opacity-60"></div>
+<!-- Grid Overlay pattern -->
+<div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:8px_8px]"></div>
+<div class="relative z-10 flex items-center justify-center gap-6">
+<!-- Left Eye (Slight Sarcastic Arch / Slit) -->
+<div class="w-10 h-3 rounded-full bg-primary-container shadow-[0_0_20px_#00D9FF] flex items-center justify-center transition-all duration-300 group-hover:scale-y-125">
+<div class="w-3 h-2 rounded-full bg-white opacity-90"></div>
+</div>
+<!-- Right Eye (Playful Wink / Flat Slit) -->
+<div class="w-10 h-1.5 rounded-full bg-primary-container shadow-[0_0_16px_#00D9FF] flex items-center justify-center transition-all duration-300 group-hover:h-3">
+<div class="w-2 h-1 rounded-full bg-white opacity-80"></div>
+</div>
+</div>
+<span class="absolute bottom-1 right-2 font-label-sm text-[10px] text-on-surface-variant/60 font-mono tracking-tighter">OCULAR: SLIT_WINK</span>
+</div>
+<!-- Audio Engine Metadata -->
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container-low">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">record_voice_over</span>
+<span class="font-label-sm text-label-sm text-on-surface">ElevenLabs Neural</span>
+</div>
+<span class="font-label-sm text-[10px] text-primary-fixed font-mono bg-primary-container/20 px-1.5 py-0.5 rounded">Echo-Banter</span>
+</div>
+<!-- Parameter Gauges & Telemetry Sliders -->
+<div class="flex flex-col gap-2.5 mt-space-xs">
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sarcasm Index</span>
+<span class="font-label-sm text-label-sm text-primary font-mono">85%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-primary-container rounded shadow-[0_0_8px_#00D9FF]" style="width: 85%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Humor Ratio</span>
+<span class="font-label-sm text-label-sm text-primary font-mono">70%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-primary-container/80 rounded" style="width: 70%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Formality Level</span>
+<span class="font-label-sm text-label-sm text-outline font-mono">15%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-outline rounded" style="width: 15%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Expression Intensity</span>
+<span class="font-label-sm text-label-sm text-primary font-mono">90%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-primary-container rounded shadow-[0_0_8px_#00D9FF]" style="width: 90%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="pt-space-md mt-space-md flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> SYNCED
+        </span>
+<button class="px-3 py-1.5 rounded bg-primary-container text-on-primary-fixed font-label-sm text-label-sm font-bold shadow-[0_0_12px_rgba(0,217,255,0.4)]">
+          CONFIGURED
+        </button>
+</div>
+</div>
+<!-- CARD 2: ARIA -->
+<div class="persona-card cursor-pointer group relative flex flex-col justify-between rounded-xl bg-surface-container-low shadow-md p-space-md transition-all duration-300 hover:bg-surface-container-high hover:shadow-[0_0_24px_-4px_rgba(39,225,164,0.3)]" id="card-aria" onclick="selectPersona('aria')">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-tertiary-container shadow-[0_0_8px_#27E1A4]"></div>
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-wider">ARIA</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary uppercase bg-surface-container-lowest px-2 py-0.5 rounded">TEACHER</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Patient, rigorous, pedagogical, structured explanations. Socratic dialogue framing and conceptual decompilation.
+        </p>
+<!-- Expressive Digital Eye Module (Wide Analytical Round Shape) -->
+<div class="w-full h-28 rounded-lg bg-surface-container-lowest flex items-center justify-center relative overflow-hidden my-space-xs shadow-inner">
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-tertiary-container/10 via-transparent to-transparent opacity-60"></div>
+<div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:8px_8px]"></div>
+<div class="relative z-10 flex items-center justify-center gap-6">
+<!-- Left Eye (Wide Round Analytical) -->
+<div class="w-8 h-8 rounded-full bg-tertiary shadow-[0_0_20px_#54febf] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+<div class="w-3 h-3 rounded-full bg-white opacity-95"></div>
+</div>
+<!-- Right Eye (Wide Round Analytical) -->
+<div class="w-8 h-8 rounded-full bg-tertiary shadow-[0_0_20px_#54febf] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+<div class="w-3 h-3 rounded-full bg-white opacity-95"></div>
+</div>
+</div>
+<span class="absolute bottom-1 right-2 font-label-sm text-[10px] text-on-surface-variant/60 font-mono tracking-tighter">OCULAR: ANALYTIC_ORB</span>
+</div>
+<!-- Audio Engine Metadata -->
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container-lowest">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-tertiary">record_voice_over</span>
+<span class="font-label-sm text-label-sm text-on-surface">VALL-E Structure</span>
+</div>
+<span class="font-label-sm text-[10px] text-tertiary font-mono bg-tertiary/10 px-1.5 py-0.5 rounded">Clara-Academic</span>
+</div>
+<!-- Parameter Gauges -->
+<div class="flex flex-col gap-2.5 mt-space-xs">
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Socratic Depth</span>
+<span class="font-label-sm text-label-sm text-tertiary font-mono">95%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-tertiary-container rounded shadow-[0_0_8px_#27E1A4]" style="width: 95%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Patience Factor</span>
+<span class="font-label-sm text-label-sm text-tertiary font-mono">100%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-tertiary-container rounded" style="width: 100%"></div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Step-by-step breakdown</span>
+<span class="px-2 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-sm text-[11px] font-bold">LOCKED [ON]</span>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="pt-space-md mt-space-md flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> STANDBY
+        </span>
+<button class="px-3 py-1.5 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm hover:bg-tertiary-container hover:text-on-tertiary-container transition-colors">
+          SWITCH TO ARIA
+        </button>
+</div>
+</div>
+<!-- CARD 3: EVA -->
+<div class="persona-card cursor-pointer group relative flex flex-col justify-between rounded-xl bg-surface-container-low shadow-md p-space-md transition-all duration-300 hover:bg-surface-container-high hover:shadow-[0_0_24px_-4px_rgba(167,200,255,0.3)]" id="card-eva" onclick="selectPersona('eva')">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-secondary shadow-[0_0_8px_#A7C8FF]"></div>
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-wider">EVA</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary uppercase bg-surface-container-lowest px-2 py-0.5 rounded">SOCIAL COACH</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Warm, emotionally attuned, conflict resolution, interpersonal strategy, and deep empathetic active listening.
+        </p>
+<!-- Expressive Digital Eye Module (Friendly Crescent Happy Shape) -->
+<div class="w-full h-28 rounded-lg bg-surface-container-lowest flex items-center justify-center relative overflow-hidden my-space-xs shadow-inner">
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-secondary/10 via-transparent to-transparent opacity-60"></div>
+<div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:8px_8px]"></div>
+<div class="relative z-10 flex items-center justify-center gap-6">
+<!-- Left Eye (Crescent Curved Arc) -->
+<div class="w-9 h-5 border-t-4 border-secondary rounded-t-full shadow-[0_0_16px_#A7C8FF] transition-all duration-300 group-hover:-translate-y-1"></div>
+<!-- Right Eye (Crescent Curved Arc) -->
+<div class="w-9 h-5 border-t-4 border-secondary rounded-t-full shadow-[0_0_16px_#A7C8FF] transition-all duration-300 group-hover:-translate-y-1"></div>
+</div>
+<span class="absolute bottom-1 right-2 font-label-sm text-[10px] text-on-surface-variant/60 font-mono tracking-tighter">OCULAR: CRESCENT_EMPATH</span>
+</div>
+<!-- Audio Engine Metadata -->
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container-lowest">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">record_voice_over</span>
+<span class="font-label-sm text-label-sm text-on-surface">Bark Vocal v2</span>
+</div>
+<span class="font-label-sm text-[10px] text-secondary font-mono bg-secondary/15 px-1.5 py-0.5 rounded">Serena-Calm</span>
+</div>
+<!-- Parameter Gauges -->
+<div class="flex flex-col gap-2.5 mt-space-xs">
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Empathy Weight</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">95%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-secondary-container rounded shadow-[0_0_8px_#3291FF]" style="width: 95%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Emotional EQ Depth</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">90%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-secondary rounded" style="width: 90%"></div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Conflict Resolution Mode</span>
+<span class="px-2 py-0.5 rounded bg-secondary-container/20 text-secondary font-label-sm text-[11px] font-bold">ADAPTIVE</span>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="pt-space-md mt-space-md flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> STANDBY
+        </span>
+<button class="px-3 py-1.5 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm hover:bg-secondary-container hover:text-on-secondary transition-colors">
+          SWITCH TO EVA
+        </button>
+</div>
+</div>
+<!-- CARD 4: VICTOR -->
+<div class="persona-card cursor-pointer group relative flex flex-col justify-between rounded-xl bg-surface-container-low shadow-md p-space-md transition-all duration-300 hover:bg-surface-container-high hover:shadow-[0_0_24px_-4px_rgba(100,181,246,0.3)]" id="card-victor" onclick="selectPersona('victor')">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-primary-fixed shadow-[0_0_8px_#AEECFF]"></div>
+<span class="font-label-lg text-label-lg font-bold text-on-surface tracking-wider">VICTOR</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary-fixed uppercase bg-surface-container-lowest px-2 py-0.5 rounded">STRATEGIST</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Executive-level summaries, KPI tracking, zero conversational filler, high-stakes decision trees.
+        </p>
+<!-- Expressive Digital Eye Module (Sharp Focused Rectangular Squint) -->
+<div class="w-full h-28 rounded-lg bg-surface-container-lowest flex items-center justify-center relative overflow-hidden my-space-xs shadow-inner">
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary-fixed/10 via-transparent to-transparent opacity-60"></div>
+<div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:8px_8px]"></div>
+<div class="relative z-10 flex items-center justify-center gap-6">
+<!-- Left Eye (Sharp Rectangular Squint) -->
+<div class="w-9 h-2.5 rounded bg-primary-fixed shadow-[0_0_16px_#AEECFF] flex items-center justify-center transition-all duration-300 group-hover:scale-x-110">
+<div class="w-2.5 h-1 bg-on-primary-fixed"></div>
+</div>
+<!-- Right Eye (Sharp Rectangular Squint) -->
+<div class="w-9 h-2.5 rounded bg-primary-fixed shadow-[0_0_16px_#AEECFF] flex items-center justify-center transition-all duration-300 group-hover:scale-x-110">
+<div class="w-2.5 h-1 bg-on-primary-fixed"></div>
+</div>
+</div>
+<span class="absolute bottom-1 right-2 font-label-sm text-[10px] text-on-surface-variant/60 font-mono tracking-tighter">OCULAR: FOCUS_RECT</span>
+</div>
+<!-- Audio Engine Metadata -->
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container-lowest">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary-fixed">record_voice_over</span>
+<span class="font-label-sm text-label-sm text-on-surface">Azure Precision HD</span>
+</div>
+<span class="font-label-sm text-[10px] text-primary-fixed font-mono bg-primary-fixed/15 px-1.5 py-0.5 rounded">Marcus-Direct</span>
+</div>
+<!-- Parameter Gauges -->
+<div class="flex flex-col gap-2.5 mt-space-xs">
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Conciseness</span>
+<span class="font-label-sm text-label-sm text-primary-fixed font-mono">98%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-primary-fixed rounded shadow-[0_0_8px_#AEECFF]" style="width: 98%"></div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Risk Analysis</span>
+<span class="px-2 py-0.5 rounded bg-error-container text-error font-label-sm text-[11px] font-bold">HIGH STRICT</span>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Data Density</span>
+<span class="font-label-sm text-label-sm text-primary-fixed font-mono">92%</span>
+</div>
+<div class="w-full h-1.5 rounded bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-primary-fixed/70 rounded" style="width: 92%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="pt-space-md mt-space-md flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> STANDBY
+        </span>
+<button class="px-3 py-1.5 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm hover:bg-primary-container hover:text-on-primary-container transition-colors">
+          SWITCH TO VICTOR
+        </button>
+</div>
+</div>
+</div>
+<!-- Bottom Testing & Tuning Deck: Split Architecture -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-start">
+<!-- LEFT PANEL: Audio Engine & Ocular Biometric Controls (5 Cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[20px]">tune</span>
+<span class="font-label-lg text-label-lg font-bold text-on-surface uppercase tracking-wide">Acoustic &amp; Eye Telemetry</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-mono bg-tertiary-container/15 px-2 py-0.5 rounded">LATENCY: 22ms</span>
+</div>
+<!-- Live Voice Preview Interactive Visualizer Card -->
+<div class="flex flex-col gap-space-sm p-space-md rounded-lg bg-surface-container-lowest">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">SYNTHETIC VOCAL BUFFER</span>
+<button class="flex items-center gap-1.5 px-3 py-1 rounded bg-primary-container text-on-primary-fixed font-label-sm text-label-sm font-bold shadow-[0_0_12px_rgba(0,217,255,0.4)] hover:brightness-110 active:scale-95 transition-all" id="play-voice-btn" onclick="toggleAudioPreview()">
+<span class="material-symbols-outlined text-[16px]" id="play-icon">play_arrow</span>
+<span id="play-text">LIVE VOICE PREVIEW</span>
+</button>
+</div>
+<!-- Real-time dynamic SVG Soundwave -->
+<div class="h-16 w-full flex items-center justify-between px-2 gap-1 overflow-hidden" id="waveform-container">
+<!-- Wave Bars generated dynamically / static cyber pattern -->
+<div class="wave-bar w-1.5 bg-primary-container/40 rounded-full h-3 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/60 rounded-full h-6 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container rounded-full h-10 shadow-[0_0_8px_#00D9FF] transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/90 rounded-full h-8 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/50 rounded-full h-4 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/80 rounded-full h-12 shadow-[0_0_8px_#00D9FF] transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container rounded-full h-14 shadow-[0_0_10px_#00D9FF] transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/70 rounded-full h-7 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/40 rounded-full h-3 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/85 rounded-full h-11 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container rounded-full h-13 shadow-[0_0_10px_#00D9FF] transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/60 rounded-full h-5 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/90 rounded-full h-9 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/40 rounded-full h-3 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/70 rounded-full h-6 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container rounded-full h-12 shadow-[0_0_8px_#00D9FF] transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/50 rounded-full h-4 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/80 rounded-full h-8 transition-all duration-150"></div>
+<div class="wave-bar w-1.5 bg-primary-container/30 rounded-full h-2 transition-all duration-150"></div>
+</div>
+</div>
+<!-- Fine-Tuning Range Sliders -->
+<div class="grid grid-cols-2 gap-space-md pt-space-xs">
+<!-- Speech Speed -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Speech Speed</span>
+<span class="font-label-sm text-label-sm text-primary font-mono font-bold" id="speed-val">1.10x</span>
+</div>
+<input class="w-full accent-primary-container h-1.5 bg-surface-container-highest rounded-lg cursor-pointer" max="125" min="100" oninput="document.getElementById('speed-val').innerText = (this.value/100).toFixed(2) + 'x'" type="range" value="110"/>
+<div class="flex justify-between font-label-sm text-[10px] text-outline">
+<span>1.0x (Standard)</span>
+<span>1.25x (Brisk)</span>
+</div>
+</div>
+<!-- Pitch Modulation -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pitch Modulation</span>
+<span class="font-label-sm text-label-sm text-primary font-mono font-bold" id="pitch-val">+2.4 st</span>
+</div>
+<input class="w-full accent-primary-container h-1.5 bg-surface-container-highest rounded-lg cursor-pointer" max="10" min="-10" oninput="document.getElementById('pitch-val').innerText = (this.value &gt; 0 ? '+' : '') + this.value + '.0 st'" type="range" value="2"/>
+<div class="flex justify-between font-label-sm text-[10px] text-outline">
+<span>-10 st</span>
+<span>+10 st</span>
+</div>
+</div>
+<!-- Expression Animation Speed -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Animation Speed</span>
+<span class="font-label-sm text-label-sm text-primary font-mono font-bold" id="anim-val">1.0x</span>
+</div>
+<input class="w-full accent-primary-container h-1.5 bg-surface-container-highest rounded-lg cursor-pointer" max="20" min="5" oninput="document.getElementById('anim-val').innerText = (this.value/10).toFixed(1) + 'x'" type="range" value="10"/>
+<div class="flex justify-between font-label-sm text-[10px] text-outline">
+<span>0.5x</span>
+<span>2.0x</span>
+</div>
+</div>
+<!-- Blinking Frequency -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Blink Frequency</span>
+<span class="font-label-sm text-label-sm text-primary font-mono font-bold" id="blink-val">6 blinks/min</span>
+</div>
+<input class="w-full accent-primary-container h-1.5 bg-surface-container-highest rounded-lg cursor-pointer" max="15" min="2" oninput="document.getElementById('blink-val').innerText = this.value + ' blinks/min'" type="range" value="6"/>
+<div class="flex justify-between font-label-sm text-[10px] text-outline">
+<span>2 bpm</span>
+<span>15 bpm</span>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT PANEL: Quick Prompt Sandbox & Persona Verification (7 Cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[20px]">terminal</span>
+<span class="font-label-lg text-label-lg font-bold text-on-surface uppercase tracking-wide">Interactive Prompt Sandbox</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1 rounded">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Target Persona:</span>
+<span class="font-label-sm text-label-sm text-primary font-bold" id="sandbox-persona-tag">REX [Everyday]</span>
+</div>
+</div>
+<!-- Simulated Conversational Response Viewport -->
+<div class="flex flex-col gap-space-sm p-space-md rounded-lg bg-surface-container-lowest min-h-[160px] relative">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-tertiary">bubble_chart</span>
+            SYNTHESIS OUTPUT STREAM
+          </span>
+<span class="font-label-sm text-[11px] text-outline font-mono">TOKENS/SEC: 74.2</span>
+</div>
+<div class="font-body-md text-body-md text-on-surface leading-relaxed mt-1" id="simulated-response">
+          "Yeah, you left three uncommitted pull requests open again. Not to be dramatic, but your local Git repo is basically hanging on by pure vibes and caffeine. Should I squash and merge, or do you want to pretend you'll do it later tonight?"
+        </div>
+<!-- Micro Persona Metadata Indicators -->
+<div class="mt-auto pt-space-sm flex items-center justify-between flex-wrap gap-2 text-outline">
+<div class="flex items-center gap-3">
+<span class="font-label-sm text-[11px] flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span> Tone: Sarcastic Candor
+            </span>
+<span class="font-label-sm text-[11px] flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-container"></span> Confidence: 99.4%
+            </span>
+</div>
+<button class="font-label-sm text-[11px] text-primary hover:underline flex items-center gap-0.5" onclick="regenerateResponse()">
+<span class="material-symbols-outlined text-[13px]">refresh</span> Re-synthesize
+          </button>
+</div>
+</div>
+<!-- Quick Test Prompt Bar -->
+<div class="flex flex-col gap-2">
+<div class="relative flex items-center">
+<span class="absolute left-3 font-label-md text-label-md text-primary select-none">&gt;_</span>
+<input class="w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-9 pr-24 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-container" id="prompt-input" placeholder="Test persona with custom statement..." type="text" value="How do my pending tasks look right now?"/>
+<button class="absolute right-1.5 px-3 py-1.5 rounded bg-primary-container text-on-primary-fixed font-label-sm text-label-sm font-bold shadow-[0_0_8px_rgba(0,217,255,0.3)] hover:brightness-110 active:scale-95 transition-all" onclick="submitPrompt()">
+            EXECUTE
+          </button>
+</div>
+<!-- Preset Quick Injection Badges -->
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Presets:</span>
+<button class="font-label-sm text-[11px] px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" onclick="setPrompt('Analyze our Q3 sales downturn.')">
+            Q3 Analysis
+          </button>
+<button class="font-label-sm text-[11px] px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" onclick="setPrompt('Explain quantum tunneling simply.')">
+            Quantum Lesson
+          </button>
+<button class="font-label-sm text-[11px] px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" onclick="setPrompt('I feel overwhelmed with team conflict.')">
+            Empathy Check
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  let currentPersona = 'rex';
+  let isPlayingVoice = false;
+  let voiceInterval = null;
+
+  const personaData = {
+    rex: {
+      name: 'REX',
+      role: 'Everyday Companion',
+      responses: [
+        '"Yeah, you left three uncommitted pull requests open again. Not to be dramatic, but your local Git repo is basically hanging on by pure vibes and caffeine. Should I squash and merge, or do you want to pretend you\'ll do it later tonight?"',
+        '"Checked your calendar. You have back-to-back syncs from 2 PM to 5 PM. I took the liberty of sighing on your behalf."',
+        '"Done. That script ran in 12ms. You\'re welcome, human."'
+      ]
+    },
+    aria: {
+      name: 'ARIA',
+      role: 'Intelligent Teacher',
+      responses: [
+        '"Let us break this down into first principles. First: observe what the bottleneck truly is. Is it computational bandwidth, or memory alignment? Let me formulate a step-by-step schematic for you."',
+        '"Think of quantum tunneling not as a particle smashing through a barrier, but as a wave probability density extending past an obstacle. Let us explore the wave function equation."',
+        '"Structure acknowledged. Here is our 3-part conceptual syllabus for resolving this architecture."'
+      ]
+    },
+    eva: {
+      name: 'EVA',
+      role: 'Social Coach',
+      responses: [
+        '"It is completely natural to feel strained when cross-functional expectations clash. Take a breath. Let us draft a respectful, clear message that preserves the working relationship while upholding your boundary."',
+        '"I hear hesitation in your phrasing. Let us pause before you reply to that email. How would you want them to feel after reading it?"',
+        '"You navigated that tough meeting with genuine grace today. Well done acknowledging everyone\'s viewpoints."'
+      ]
+    },
+    victor: {
+      name: 'VICTOR',
+      role: 'Business Strategist',
+      responses: [
+        '"Summary: Net pipeline risk elevated by 14%. Recommendation: Terminate underperforming ad vectors immediately, reallocate 35% capital into high-converting enterprise cohorts. Awaiting confirmation."',
+        '"Zero fluff: Task count is 8. Critical path items: 2. Estimated completion: 16:45 hrs. Proceeding."',
+        '"KPI deviation detected in sprint velocity. Cause: Scope creep on API contracts. Action: Freeze new feature backlog."'
+      ]
+    }
+  };
+
+  function selectPersona(id) {
+    currentPersona = id;
+    const data = personaData[id];
+    
+    // Update global indicators
+    document.getElementById('global-active-persona').innerText = data.name;
+    document.getElementById('sandbox-persona-tag').innerText = `${data.name} [${data.role}]`;
+
+    // Highlight card states
+    const cards = ['rex', 'aria', 'eva', 'victor'];
+    cards.forEach(cardId => {
+      const el = document.getElementById(`card-${cardId}`);
+      if (cardId === id) {
+        el.classList.remove('bg-surface-container-low');
+        el.classList.add('bg-surface-container-high', 'shadow-xl');
+        // add or ensure active badge
+        if (!el.querySelector('.active-badge')) {
+          const badgeWrapper = document.createElement('div');
+          badgeWrapper.className = 'absolute -top-2.5 right-4 z-10';
+          badgeWrapper.innerHTML = `<span class="active-badge px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-fixed font-label-sm text-label-sm font-bold uppercase tracking-wider shadow-[0_0_12px_rgba(0,217,255,0.6)] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-on-primary-fixed animate-ping"></span> ACTIVE CORE</span>`;
+          el.prepend(badgeWrapper);
+        }
+      } else {
+        el.classList.remove('bg-surface-container-high', 'shadow-xl');
+        el.classList.add('bg-surface-container-low');
+        const badge = el.querySelector('.active-badge');
+        if (badge) {
+          badge.parentElement.remove();
+        }
+      }
+    });
+
+    // Pick first response
+    document.getElementById('simulated-response').innerText = data.responses[0];
+  }
+
+  function setPrompt(text) {
+    document.getElementById('prompt-input').value = text;
+    submitPrompt();
+  }
+
+  function submitPrompt() {
+    const data = personaData[currentPersona];
+    const randomIndex = Math.floor(Math.random() * data.responses.length);
+    const box = document.getElementById('simulated-response');
+    box.style.opacity = '0.4';
+    setTimeout(() => {
+      box.innerText = data.responses[randomIndex];
+      box.style.opacity = '1';
+    }, 200);
+  }
+
+  function regenerateResponse() {
+    submitPrompt();
+  }
+
+  function toggleAudioPreview() {
+    const btn = document.getElementById('play-voice-btn');
+    const icon = document.getElementById('play-icon');
+    const text = document.getElementById('play-text');
+    const bars = document.querySelectorAll('.wave-bar');
+
+    isPlayingVoice = !isPlayingVoice;
+
+    if (isPlayingVoice) {
+      icon.innerText = 'stop';
+      text.innerText = 'STOP AUDIO';
+      voiceInterval = setInterval(() => {
+        bars.forEach(bar => {
+          const randomH = Math.floor(Math.random() * 48) + 8;
+          bar.style.height = `${randomH}px`;
+        });
+      }, 100);
+    } else {
+      icon.innerText = 'play_arrow';
+      text.innerText = 'LIVE VOICE PREVIEW';
+      clearInterval(voiceInterval);
+      bars.forEach((bar, idx) => {
+        bar.style.height = (idx % 3 === 0 ? '24px' : idx % 2 === 0 ? '14px' : '36px');
+      });
+    }
+  }
+
+  // Auto-route switch
+  const autoRouteToggle = document.getElementById('toggle-autoroute');
+  let autoRouteEnabled = true;
+  autoRouteToggle.addEventListener('click', () => {
+    autoRouteEnabled = !autoRouteEnabled;
+    const label = document.getElementById('auto-route-label');
+    const diode = autoRouteToggle.querySelector('span');
+
+    if (autoRouteEnabled) {
+      label.innerText = 'ENABLED';
+      label.className = 'font-label-md text-label-md text-primary font-bold tracking-wide';
+      autoRouteToggle.className = 'w-12 h-6 rounded-full bg-primary-container p-0.5 flex items-center transition-all duration-300 shadow-[0_0_12px_rgba(0,217,255,0.4)]';
+      diode.className = 'w-5 h-5 rounded-full bg-on-primary-fixed shadow-sm transform translate-x-6 transition-transform duration-300';
+    } else {
+      label.innerText = 'MANUAL';
+      label.className = 'font-label-md text-label-md text-outline font-bold tracking-wide';
+      autoRouteToggle.className = 'w-12 h-6 rounded-full bg-surface-container-highest p-0.5 flex items-center transition-all duration-300';
+      diode.className = 'w-5 h-5 rounded-full bg-on-surface-variant shadow-sm transform translate-x-0 transition-transform duration-300';
+    }
+  });
+</script></main></div><footer class="fixed bottom-0 left-0 right-0 z-50 h-8 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-1px_6px_rgba(0,0,0,0.5)] flex items-center justify-between px-space-md"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">VRAM:</span><span class="font-label-sm text-label-sm text-on-surface">4.2 / 12 GB</span><div class="w-12 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary-container w-[35%]"></div></div></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">CPU:</span><span class="font-label-sm text-label-sm text-on-surface">18%</span><div class="w-12 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary-container w-[18%]"></div></div></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">GPU:</span><span class="font-label-sm text-label-sm text-tertiary">41°C</span></div><div class="flex items-center gap-1.5"><div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div><span class="font-label-sm text-label-sm text-on-surface-variant">Local daemon active</span></div></div><div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant">SYNC: LOCAL HOST 127.0.0.1:8080</span><span class="font-label-sm text-label-sm text-primary">ENCRYPTED CORE</span></div></footer></body></html>

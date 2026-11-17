@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-background":"#dfe2ee","on-primary-fixed":"#001f26","outline-variant":"#3c494d","inverse-surface":"#dfe2ee","on-secondary-fixed-variant":"#004788","surface-bright":"#353942","secondary-fixed":"#d5e3ff","surface-container-high":"#262a33","on-secondary-fixed":"#001b3c","outline":"#859398","primary-container":"#00d9ff","tertiary-fixed":"#53febe","error":"#ffb4ab","on-secondary-container":"#002a55","surface-container-low":"#181c24","surface-container-highest":"#31353e","on-primary-fixed-variant":"#004e5d","secondary-container":"#3291ff","on-secondary":"#003061","tertiary-container":"#27e1a4","on-surface-variant":"#bbc9ce","tertiary":"#54febf","secondary-fixed-dim":"#a7c8ff","surface-container-lowest":"#0a0e16","primary-fixed":"#aeecff","on-error-container":"#ffdad6","on-tertiary":"#003826","surface":"#0f131b","on-tertiary-container":"#005f42","surface-variant":"#31353e","on-primary":"#003641","surface-container":"#1c2028","surface-tint":"#00d9ff","on-surface":"#dfe2ee","surface-dim":"#0f131b","primary-fixed-dim":"#00d9ff","on-tertiary-fixed-variant":"#005138","secondary":"#a7c8ff","on-tertiary-fixed":"#002114","inverse-on-surface":"#2c3039","inverse-primary":"#00687b","background":"#0f131b","error-container":"#93000a","primary":"#afecff","on-primary-container":"#005b6c","tertiary-fixed-dim":"#26e1a4","on-error":"#690005"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1rem","margin":"1rem","gutter-desktop":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-xl":"2.5rem","space-lg":"1.5rem","space-sm":"0.5rem","margin-desktop":"2rem"},"fontFamily":{"headline-lg-mobile":["Space Grotesk"],"headline-lg":["Space Grotesk"],"body-sm":["Plus Jakarta Sans"],"headline-xl":["Space Grotesk"],"label-lg":["JetBrains Mono"],"label-sm":["JetBrains Mono"],"body-lg":["Plus Jakarta Sans"],"headline-md":["Space Grotesk"],"label-md":["JetBrains Mono"],"headline-xl-mobile":["Space Grotesk"],"body-md":["Plus Jakarta Sans"]},"fontSize":{"headline-lg-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","letterSpacing":"0.01em","fontWeight":"400"}],"headline-xl":["3rem",{"lineHeight":"3.5rem","letterSpacing":"-0.03em","fontWeight":"600"}],"label-lg":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0.04em","fontWeight":"500"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.08em","fontWeight":"600"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-md":["1.375rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"500"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.06em","fontWeight":"500"}],"headline-xl-mobile":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-md":["0.9375rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}]}}}}</script></head><body class="bg-background font-body-md text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 z-50 h-14 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)] flex items-center justify-between px-space-md select-none"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-sm"><div class="w-3 h-3 rounded-full bg-primary-container shadow-[0_0_12px_rgba(0,217,255,0.8)]"></div><span class="font-headline-md text-headline-md tracking-wider text-primary uppercase">ROXI</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">v2.5 OS</span></div><div class="h-4 w-[1px] bg-outline-variant/40"></div><div class="flex items-center gap-space-xs px-2 py-0.5 rounded-full bg-surface-container-high"><div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div><span class="font-label-sm text-label-sm text-tertiary uppercase">ONLINE</span></div><div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low"><span class="material-symbols-outlined text-[14px] text-primary-fixed-dim">speed</span><span class="font-label-sm text-label-sm text-on-surface-variant">14ms Local</span></div><div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-surface-container-high"><span class="material-symbols-outlined text-[14px] text-secondary">memory</span><span class="font-label-sm text-label-sm text-secondary font-medium">[Qwen 2.5 1.5B]</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-low"><span class="font-label-sm text-label-sm text-on-surface-variant mr-1">VOICE</span><div class="w-1 h-2 rounded-full bg-primary/40"></div><div class="w-1 h-4 rounded-full bg-primary-container animate-pulse"></div><div class="w-1 h-3 rounded-full bg-primary/80"></div><div class="w-1 h-5 rounded-full bg-primary-container animate-pulse"></div><div class="w-1 h-2 rounded-full bg-primary/30"></div></div><div class="flex items-center gap-space-sm pl-2"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex items-center gap-1 bg-surface-container-high rounded p-0.5"><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">minimize</span></button><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">crop_square</span></button><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-error-container hover:text-error transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">close</span></button></div></div></div></header><aside class="fixed left-0 top-14 bottom-8 w-64 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex flex-col justify-between py-space-md"><div class="flex flex-col gap-space-md px-space-sm"><div class="px-space-md py-space-xs flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant">Workspace Rails</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">tune</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_-2px_rgba(0,217,255,0.4)]"><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg transition-all bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_-2px_rgba(0,217,255,0.4)]" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[18px]">grid_view</span>Dashboard</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="conversations" href="#"><span class="material-symbols-outlined text-[18px]">forum</span>Conversations</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="personality-studio" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span>Personality Studio</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="memory" href="#"><span class="material-symbols-outlined text-[18px]">neurology</span>Memory</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="reminders" href="#"><span class="material-symbols-outlined text-[18px]">notifications_active</span>Reminders</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="files" href="#"><span class="material-symbols-outlined text-[18px]">folder_data</span>Files</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="task-history" href="#"><span class="material-symbols-outlined text-[18px]">history</span>Task History</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[18px]">settings</span>Settings</a></nav></div><div class="px-space-md"><div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Inference Engine</span><span class="w-2 h-2 rounded-full bg-tertiary"></span></div><div class="font-label-md text-label-md text-primary font-medium truncate">Active: Qwen 2.5 1.5B</div><div class="h-1 w-full rounded bg-surface-container-highest overflow-hidden"><div class="h-full bg-primary-container w-3/4 rounded shadow-[0_0_8px_rgba(0,217,255,0.6)]"></div></div></div></div></aside><div class="pl-64"><main class="pt-14 pb-8 min-h-screen bg-background w-full px-space-lg"><div class="flex flex-col w-full text-on-surface">
+<div class="grid grid-cols-12 gap-space-md w-full max-w-[1840px] mx-auto py-space-sm items-start">
+<!-- ==================== LEFT COLUMN (23% / 3 cols of 12) ==================== -->
+<div class="col-span-12 xl:col-span-3 flex flex-col gap-space-md">
+<!-- System Identity & Connection Matrix -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl relative overflow-hidden flex flex-col gap-3">
+<div class="absolute -top-12 -left-12 w-32 h-32 rounded-full bg-primary-container/10 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="relative w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center shadow-[0_0_12px_rgba(0,217,255,0.35)]">
+<span class="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
+<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#54febf]"></span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline-md text-headline-md tracking-wider text-primary">ROXI</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-high px-1.5 py-0.2 rounded font-semibold">CORE</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+                127.0.0.1:8080 <span class="text-tertiary">[DAEMON]</span>
+</p>
+</div>
+</div>
+<div class="flex items-center gap-1 bg-surface-container-high px-2 py-1 rounded-full">
+<span class="font-label-sm text-label-sm text-tertiary font-bold tracking-widest">ONLINE</span>
+</div>
+</div>
+<!-- Quick Sub-metrics -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="bg-surface-container rounded-lg p-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant block uppercase">Latency</span>
+<span class="font-label-md text-label-md text-primary font-bold">14ms Local</span>
+</div>
+<div class="bg-surface-container rounded-lg p-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant block uppercase">Sync Layer</span>
+<span class="font-label-md text-label-md text-tertiary font-bold">Encrypted</span>
+</div>
+</div>
+</div>
+<!-- Navigation Deck -->
+<div class="bg-surface-container-low rounded-xl p-space-sm shadow-lg flex flex-col gap-1">
+<div class="px-space-sm py-1.5 flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant font-bold">System Navigation</span>
+<span class="font-label-sm text-label-sm text-primary">8 CHANNELS</span>
+</div>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-surface-container-highest text-primary font-label-md text-label-md transition-all shadow-[0_0_12px_rgba(0,217,255,0.2)]" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">grid_view</span>
+<span>Dashboard</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container shadow-[0_0_6px_#00d9ff]"></span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">forum</span>
+<span>Conversations</span>
+</div>
+<span class="font-label-sm text-label-sm bg-secondary-container text-on-secondary-container px-1.5 py-0.5 rounded-full font-bold">3</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">psychology</span>
+<span>Personality Studio</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary uppercase">v2</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">neurology</span>
+<span>Memory Matrix</span>
+</div>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> synced
+          </span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">notifications_active</span>
+<span>Reminders</span>
+</div>
+<span class="font-label-sm text-label-sm bg-surface-container-high text-secondary px-1.5 py-0.5 rounded">2 pending</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">folder_data</span>
+<span>Files &amp; Storage</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">42.8 GB</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>Task History</span>
+</div>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>Settings</span>
+</div>
+</button>
+</div>
+<!-- PERSONALITY SELECTOR (4 Interactive Cards) -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">face</span>
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface font-bold">Active Archetype</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary uppercase bg-surface-container-high px-2 py-0.5 rounded">4 PROFILES</span>
+</div>
+<div class="flex flex-col gap-2.5" id="personality-list">
+<!-- Card 1: REX (Active) -->
+<div class="personality-card active cursor-pointer p-3 rounded-lg bg-surface-container-high relative overflow-hidden transition-all shadow-[0_0_20px_rgba(0,217,255,0.25)]" data-model="Qwen 2.5 1.5B (Quant: Q4_K_M)" data-name="REX" data-role="Everyday Companion" data-tag="Sarcastic / Witty">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<div class="relative w-6 h-6 rounded-md bg-surface-container-lowest flex items-center justify-center">
+<div class="w-3 h-1.5 rounded-full bg-primary-container shadow-[0_0_8px_#00d9ff] animate-pulse"></div>
+</div>
+<span class="font-headline-md text-headline-md text-primary tracking-wide">REX</span>
+<span class="font-label-sm text-label-sm bg-primary-container text-on-primary-container font-bold px-1.5 py-0.5 rounded">ACTIVE</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary uppercase">v2.5</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Everyday witty assistant. Unfiltered context, sharp observations, zero sugarcoating.</p>
+<div class="mt-2 flex items-center justify-between font-label-sm text-label-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-primary font-medium">Sarcastic / Witty</span>
+<span class="text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Direct Link
+              </span>
+</div>
+</div>
+<!-- Card 2: ARIA -->
+<div class="personality-card cursor-pointer p-3 rounded-lg bg-surface-container hover:bg-surface-container-high relative transition-all" data-model="DeepSeek-R1 Distill 7B" data-name="ARIA" data-role="Intelligent Teacher" data-tag="Analytical / Precise">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-surface-container-lowest flex items-center justify-center">
+<div class="w-3 h-1 rounded-full bg-secondary"></div>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface tracking-wide">ARIA</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">STANDBY</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Structured pedagogical tutor. Socratic questioning, formulaic derivation &amp; coding aid.</p>
+<div class="mt-2 flex items-center justify-between font-label-sm text-label-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-secondary font-medium">Analytical</span>
+<span class="text-on-surface-variant">Ready</span>
+</div>
+</div>
+<!-- Card 3: EVA -->
+<div class="personality-card cursor-pointer p-3 rounded-lg bg-surface-container hover:bg-surface-container-high relative transition-all" data-model="Mistral 7B Instruct" data-name="EVA" data-role="Social Coach" data-tag="Empathetic / Attuned">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-surface-container-lowest flex items-center justify-center">
+<div class="w-3 h-1.5 rounded-full bg-secondary-fixed"></div>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface tracking-wide">EVA</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">STANDBY</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Interpersonal advisor. Emotional nuance analysis, message polish, diplomatic tact.</p>
+<div class="mt-2 flex items-center justify-between font-label-sm text-label-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-secondary-fixed-dim font-medium">Empathetic</span>
+<span class="text-on-surface-variant">Ready</span>
+</div>
+</div>
+<!-- Card 4: VICTOR -->
+<div class="personality-card cursor-pointer p-3 rounded-lg bg-surface-container hover:bg-surface-container-high relative transition-all" data-model="Llama-3.3 70B Remote" data-name="VICTOR" data-role="Business Strategist" data-tag="Executive / Concise">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-surface-container-lowest flex items-center justify-center">
+<div class="w-3 h-1 rounded-full bg-primary"></div>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface tracking-wide">VICTOR</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">STANDBY</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">High-stakes commercial strategist. High-density briefings, risk modeling, bottom-line logic.</p>
+<div class="mt-2 flex items-center justify-between font-label-sm text-label-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-primary-fixed-dim font-medium">Executive</span>
+<span class="text-on-surface-variant">Ready</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom System Footer Card -->
+<div class="bg-surface-container-low rounded-xl p-3 shadow flex items-center justify-between text-on-surface-variant">
+<div class="flex items-center gap-2">
+<button class="w-7 h-7 rounded bg-surface-container-high hover:bg-surface-bright flex items-center justify-center text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">settings_suggest</span>
+</button>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface font-semibold">ROXI v2.4.1-local</div>
+<div class="font-label-sm text-label-sm text-tertiary">HEALTH: OPTIMAL (14ms)</div>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-primary">verified_user</span>
+</div>
+</div>
+</div>
+<!-- ==================== CENTER COLUMN (45% / 5 cols of 12 or 6) ==================== -->
+<div class="col-span-12 xl:col-span-5 flex flex-col gap-space-md">
+<!-- ROBOTIC EYES DISPLAY (OLED Bezel) -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-2xl relative overflow-hidden flex flex-col justify-between">
+<!-- Ambient Horizon Glow behind eyes -->
+<div class="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-primary/10 pointer-events-none"></div>
+<div class="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-primary-container/15 blur-3xl pointer-events-none"></div>
+<!-- Bezel top HUD status -->
+<div class="flex items-center justify-between z-10">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-widest flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_8px_#00d9ff] animate-ping"></span>
+              OCULAR VIEWPORT :: HUD v2.5
+            </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded font-mono">120 FPS // OLED</span>
+<span class="material-symbols-outlined text-primary text-[18px]">sensors</span>
+</div>
+</div>
+<!-- The Twin Robot Eyes Display Frame -->
+<div class="relative my-6 py-6 px-4 flex items-center justify-center bg-surface-dim rounded-xl shadow-inner min-h-[190px]">
+<!-- Subtle Horizontal Scanline Effect -->
+<div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: repeating-linear-gradient(0deg, #00d9ff, #00d9ff 1px, transparent 1px, transparent 4px);"></div>
+<!-- Eyes Cluster -->
+<div class="flex items-center justify-center gap-14 relative z-10" id="ocular-cluster">
+<!-- Left Eye -->
+<div class="eye-unit relative w-28 h-20 rounded-[38px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)] transition-all duration-300 flex items-center justify-center transform hover:scale-105" id="eye-left">
+<!-- Inner Pupil Highlight & Core -->
+<div class="w-14 h-9 rounded-full bg-surface-container-lowest flex items-center justify-center shadow-inner">
+<div class="w-6 h-4 rounded-full bg-inverse-surface shadow-[0_0_12px_#ffffff]"></div>
+</div>
+<div class="absolute -bottom-2 w-12 h-1 rounded-full bg-primary-container/50 blur-[2px]"></div>
+</div>
+<!-- Right Eye -->
+<div class="eye-unit relative w-28 h-20 rounded-[38px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)] transition-all duration-300 flex items-center justify-center transform hover:scale-105" id="eye-right">
+<!-- Inner Pupil Highlight & Core -->
+<div class="w-14 h-9 rounded-full bg-surface-container-lowest flex items-center justify-center shadow-inner">
+<div class="w-6 h-4 rounded-full bg-inverse-surface shadow-[0_0_12px_#ffffff]"></div>
+</div>
+<div class="absolute -bottom-2 w-12 h-1 rounded-full bg-primary-container/50 blur-[2px]"></div>
+</div>
+</div>
+<!-- Ambient Audio Waveform Overlay under eyes -->
+<div class="absolute bottom-2 inset-x-8 flex items-end justify-between h-4 opacity-30 pointer-events-none">
+<span class="w-1 bg-primary h-2 rounded-full animate-pulse"></span>
+<span class="w-1 bg-primary h-3 rounded-full"></span>
+<span class="w-1 bg-primary h-1 rounded-full"></span>
+<span class="w-1 bg-primary h-4 rounded-full animate-pulse"></span>
+<span class="w-1 bg-primary h-2 rounded-full"></span>
+<span class="w-1 bg-primary h-3 rounded-full"></span>
+<span class="w-1 bg-primary h-1 rounded-full"></span>
+<span class="w-1 bg-primary h-3 rounded-full animate-pulse"></span>
+<span class="w-1 bg-primary h-2 rounded-full"></span>
+<span class="w-1 bg-primary h-4 rounded-full"></span>
+</div>
+</div>
+<!-- Eye Expression Selector Pills -->
+<div class="flex flex-wrap items-center justify-center gap-1.5 z-10 pt-1">
+<button class="expr-btn px-2.5 py-1 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant font-label-sm text-label-sm transition-all" data-expr="idle" type="button">
+            Idle
+          </button>
+<button class="expr-btn active px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold shadow-[0_0_14px_rgba(0,217,255,0.5)] transition-all" data-expr="listening" type="button">
+            Listening • Active
+          </button>
+<button class="expr-btn px-2.5 py-1 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant font-label-sm text-label-sm transition-all" data-expr="thinking" type="button">
+            Thinking
+          </button>
+<button class="expr-btn px-2.5 py-1 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant font-label-sm text-label-sm transition-all" data-expr="happy" type="button">
+            Happy
+          </button>
+<button class="expr-btn px-2.5 py-1 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant font-label-sm text-label-sm transition-all" data-expr="sarcastic" type="button">
+            Sarcastic
+          </button>
+<button class="expr-btn px-2.5 py-1 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant font-label-sm text-label-sm transition-all" data-expr="focused" type="button">
+            Focused
+          </button>
+</div>
+</div>
+<!-- Active Personality Banner with Waveform -->
+<div class="bg-surface-container-low rounded-xl p-space-sm shadow-md flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary shadow-[0_0_12px_rgba(0,217,255,0.25)]">
+<span class="material-symbols-outlined text-[22px]">graphic_eq</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-headline-md text-on-surface font-semibold" id="banner-persona-name">REX // Everyday Companion</span>
+<span class="font-label-sm text-label-sm text-tertiary bg-surface-container-high px-1.5 py-0.5 rounded font-bold">STATE: LISTENING</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant" id="banner-model-name">ACTIVE MODEL: Qwen 2.5 1.5B (Quant: Q4_K_M) • GPU Device 0</p>
+</div>
+</div>
+<!-- Live Waveform Visualizer -->
+<div class="flex items-center gap-1 h-7 px-3 bg-surface-container-lowest rounded-lg">
+<div class="w-1 bg-primary-container h-3 rounded-full animate-pulse"></div>
+<div class="w-1 bg-primary-container h-5 rounded-full animate-bounce"></div>
+<div class="w-1 bg-primary-container h-6 rounded-full"></div>
+<div class="w-1 bg-primary-container h-4 rounded-full animate-pulse"></div>
+<div class="w-1 bg-primary-container h-7 rounded-full animate-bounce"></div>
+<div class="w-1 bg-primary-container h-3 rounded-full"></div>
+<div class="w-1 bg-primary-container h-5 rounded-full animate-pulse"></div>
+</div>
+</div>
+<!-- Live Chat Stream Area -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl flex flex-col justify-between flex-grow min-h-[380px] gap-space-md">
+<!-- Message Container -->
+<div class="flex flex-col gap-3.5 overflow-y-auto max-h-[330px] pr-1" id="chat-stream">
+<!-- System context marker -->
+<div class="flex items-center justify-center gap-2 my-1">
+<span class="h-[1px] w-12 bg-surface-container-highest"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">SESSION INITIALIZED — LOCAL CONTEXT ACTIVE</span>
+<span class="h-[1px] w-12 bg-surface-container-highest"></span>
+</div>
+<!-- User Message -->
+<div class="flex flex-col items-end gap-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:14:22</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">User (Host)</span>
+</div>
+<div class="max-w-[85%] bg-surface-container-highest text-on-surface px-4 py-2.5 rounded-xl rounded-tr-none shadow">
+<p class="font-body-md text-body-md leading-relaxed">Check system health and prepare morning briefing.</p>
+</div>
+</div>
+<!-- ROXI (REX) Response -->
+<div class="flex flex-col items-start gap-1">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_6px_#00d9ff]"></div>
+<span class="font-label-sm text-label-sm text-primary font-bold">ROXI (REX)</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:14:24 • 14ms latency</span>
+</div>
+<div class="max-w-[90%] bg-surface-container text-on-surface p-4 rounded-xl rounded-tl-none shadow-lg flex flex-col gap-3">
+<p class="font-body-md text-body-md leading-relaxed">
+                Already on it. Telegram daemon is standing by, GPU thermals are sitting at a chill 42°C, and no fires detected... yet. Ready when you are.
+              </p>
+<!-- Tool Execution Pill -->
+<div class="flex flex-wrap items-center gap-2 pt-1">
+<div class="inline-flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1 rounded-md text-primary font-label-sm text-label-sm shadow-sm">
+<span class="material-symbols-outlined text-[15px] text-tertiary">check_circle</span>
+<span>Tools: <strong class="text-on-surface">Desktop Control</strong>, <strong class="text-on-surface">System Monitor</strong></span>
+</div>
+<div class="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-md text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+<span>Exit Code 0</span>
+</div>
+</div>
+</div>
+</div>
+<!-- User Feedback prompt placeholder (Dynamic response hook) -->
+<div id="dynamic-chat-anchor"></div>
+</div>
+<!-- Input Deck Deck (Fixed at bottom of Center Panel) -->
+<div class="pt-2">
+<div class="bg-surface-container rounded-xl p-2 shadow-2xl relative flex flex-col gap-2">
+<div class="flex items-center gap-2 px-2 pt-1">
+<span class="font-label-sm text-label-sm text-primary font-mono">&gt;_</span>
+<input class="w-full bg-transparent text-on-surface font-body-md text-body-md placeholder-on-surface-variant/60 focus:outline-none" id="prompt-input" placeholder="Ask ROXI anything, request an image, or speak..." type="text"/>
+<!-- Voice output toggle -->
+<button class="flex items-center gap-1 bg-surface-container-highest hover:bg-surface-bright px-2 py-1 rounded text-primary font-label-sm text-label-sm transition-colors whitespace-nowrap" id="voice-toggle-btn" type="button">
+<span class="material-symbols-outlined text-[15px]">volume_up</span>
+<span id="voice-state-text">VOICE: ON</span>
+</button>
+</div>
+<!-- Action buttons tray -->
+<div class="flex items-center justify-between border-t-0 pt-1 px-1">
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" title="Attach file or context" type="button">
+<span class="material-symbols-outlined text-[18px]">attach_file</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" title="Select tool preset" type="button">
+<span class="material-symbols-outlined text-[18px]">build_circle</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" title="Web search hook" type="button">
+<span class="material-symbols-outlined text-[18px]">travel_explore</span>
+</button>
+</div>
+<div class="flex items-center gap-2">
+<!-- Mic Button with Pulsing Audio Aura -->
+<button class="relative group w-9 h-9 rounded-lg bg-surface-container-highest hover:bg-primary-container text-primary hover:text-on-primary-container flex items-center justify-center transition-all shadow-[0_0_12px_rgba(0,217,255,0.2)]" id="mic-action-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+<span class="absolute -inset-1 rounded-xl bg-primary-container/20 animate-ping pointer-events-none opacity-75"></span>
+</button>
+<!-- Send Arrow Button -->
+<button class="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary flex items-center justify-center transition-all shadow-[0_0_16px_rgba(0,217,255,0.4)]" id="send-msg-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">send</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ==================== RIGHT COLUMN (32% / 4 cols of 12) ==================== -->
+<div class="col-span-12 xl:col-span-4 flex flex-col gap-space-md">
+<!-- TELEGRAM SERVER CONTROL CARD (High Priority) -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl flex flex-col gap-3 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-[#229ED9]/20 flex items-center justify-center text-[#229ED9]">
+<span class="material-symbols-outlined text-[22px]">send</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">@RixySI_bot</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-tertiary font-bold tracking-wider" id="tg-status-indicator">
+<span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#54febf] animate-pulse"></span>
+                  ONLINE
+                </span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant font-mono">Telegram Relay Bridge • Webhook Active</p>
+</div>
+</div>
+<button class="w-7 h-7 rounded bg-surface-container-high hover:bg-surface-bright flex items-center justify-center text-on-surface-variant transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">refresh</span>
+</button>
+</div>
+<!-- Big Interactive Server Toggle Button -->
+<div class="pt-1">
+<button class="w-full py-2.5 px-4 rounded-lg bg-surface-container-high hover:bg-error-container hover:text-error text-on-surface font-label-md text-label-md font-bold transition-all shadow flex items-center justify-center gap-2 group" id="tg-server-toggle" type="button">
+<span class="material-symbols-outlined text-[18px] text-error group-hover:rotate-90 transition-transform">power_settings_new</span>
+<span id="tg-btn-label">STOP SERVER</span>
+</button>
+</div>
+<!-- State Simulation Pill Previews -->
+<div class="flex items-center justify-between gap-1 bg-surface-container-lowest p-1 rounded-lg">
+<button class="tg-state-pill px-2 py-0.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface" data-status="STARTING" type="button">STARTING</button>
+<button class="tg-state-pill px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-container-high text-tertiary font-bold" data-status="ONLINE" type="button">ONLINE</button>
+<button class="tg-state-pill px-2 py-0.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface" data-status="STOPPING" type="button">STOPPING</button>
+<button class="tg-state-pill px-2 py-0.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface" data-status="OFFLINE" type="button">OFFLINE</button>
+<button class="tg-state-pill px-2 py-0.5 rounded font-label-sm text-label-sm text-error hover:bg-error-container/30" data-status="ERROR" type="button">ERROR</button>
+</div>
+<!-- Telemetry Metrics Grid -->
+<div class="grid grid-cols-2 gap-2 pt-1 font-label-sm text-label-sm">
+<div class="bg-surface-container p-2.5 rounded-lg">
+<span class="text-on-surface-variant block uppercase">Uptime</span>
+<span class="text-primary font-bold text-label-md">04h 22m 18s</span>
+</div>
+<div class="bg-surface-container p-2.5 rounded-lg">
+<span class="text-on-surface-variant block uppercase">Processed</span>
+<span class="text-on-surface font-bold text-label-md">1,428 msgs</span>
+</div>
+<div class="bg-surface-container p-2.5 rounded-lg">
+<span class="text-on-surface-variant block uppercase">Last Activity</span>
+<span class="text-secondary font-bold text-label-md">12s ago</span>
+</div>
+<div class="bg-surface-container p-2.5 rounded-lg">
+<span class="text-on-surface-variant block uppercase">Fault Log</span>
+<span class="text-tertiary font-bold text-label-md">None (0.00%)</span>
+</div>
+</div>
+<!-- Mini Log Terminal Feed -->
+<div class="bg-surface-container-lowest rounded-lg p-2.5 font-label-sm text-label-sm flex flex-col gap-1 border-t-0">
+<div class="flex items-center justify-between text-on-surface-variant pb-1">
+<span class="uppercase tracking-wider">Terminal Daemon Hook</span>
+<span class="text-primary font-mono text-[10px]">TAIL -N 2</span>
+</div>
+<p class="text-on-surface-variant truncate font-mono"><span class="text-primary">[10:41:02]</span> Bot polling OK: updates length 0</p>
+<p class="text-tertiary truncate font-mono"><span class="text-primary">[10:42:15]</span> Incoming command /status processed (2ms)</p>
+</div>
+</div>
+<!-- AVAILABLE TOOLS MATRIX (Compact 2-col grid) -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">grid_goldenratio</span>
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface font-bold">Tools Matrix</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary bg-surface-container-high px-2 py-0.5 rounded font-mono">8 / 8 DISPATCHED</span>
+</div>
+<div class="grid grid-cols-2 gap-2 font-label-sm text-label-sm">
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-primary">folder</span>
+<span class="truncate">File System</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-tertiary/20 text-tertiary font-bold text-[10px]">ACTIVE</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-primary">terminal</span>
+<span class="truncate">Terminal</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-tertiary/20 text-tertiary font-bold text-[10px]">ACTIVE</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-secondary">public</span>
+<span class="truncate">Browser Auto</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-secondary-container/30 text-secondary font-bold text-[10px]">READY</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-primary-container">desktop_windows</span>
+<span class="truncate">Desktop Ctrl</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-primary-container/20 text-primary font-bold text-[10px]">ENGAGED</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">palette</span>
+<span class="truncate">Image Gen</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant font-bold text-[10px]">IDLE</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-secondary">description</span>
+<span class="truncate">Doc Processor</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-secondary-container/30 text-secondary font-bold text-[10px]">READY</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-tertiary">cell_tower</span>
+<span class="truncate">Phone Relay</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-tertiary/20 text-tertiary font-bold text-[10px]">PAIRED</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-primary">memory</span>
+<span class="truncate">Neural Memory</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-primary/20 text-primary font-bold text-[10px]">SYNCED</span>
+</div>
+</div>
+</div>
+<!-- HARDWARE MONITORING & TELEMETRY -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">developer_board</span>
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface font-bold">Hardware Deck</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-mono">RTX 4090 OPTIMIZED</span>
+</div>
+<div class="flex flex-col gap-3 font-label-sm text-label-sm">
+<!-- CPU Metric -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="text-on-surface">CPU :: AMD Ryzen 9 7950X</span>
+<span class="text-primary font-bold">18% • 4.8 GHz</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary-container w-[18%] rounded-full shadow-[0_0_8px_#00d9ff]"></div>
+</div>
+</div>
+<!-- GPU Metric -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="text-on-surface">GPU :: NVIDIA RTX 4090</span>
+<span class="text-tertiary font-bold">34% • 41°C</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-tertiary w-[34%] rounded-full shadow-[0_0_8px_#54febf]"></div>
+</div>
+</div>
+<!-- System RAM -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="text-on-surface">SYSTEM RAM</span>
+<span class="text-secondary font-bold">16.4 / 64 GB</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container w-[25.6%] rounded-full"></div>
+</div>
+</div>
+<!-- VRAM Allocated to Qwen -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="text-on-surface">VRAM (Allocated Qwen 2.5)</span>
+<span class="text-primary-fixed-dim font-bold">5.2 / 24 GB</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary-fixed-dim w-[21.6%] rounded-full shadow-[0_0_8px_#00d9ff]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- MODEL ROUTING MONITOR -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-xl flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">alt_route</span>
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface font-bold">Routing Monitor</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">0.04s latency</span>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-lg flex flex-col gap-1.5 font-label-sm text-label-sm font-mono">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="text-primary">&gt;</span>
+<span>Query Path: <span class="text-on-surface font-medium">User Prompt</span></span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant pl-2">
+<span class="text-secondary">↳</span>
+<span>Class: <span class="text-secondary font-bold">Conversational / Health Check</span></span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant pl-4">
+<span class="text-tertiary">↳</span>
+<span class="text-tertiary">Dispatched to: <strong>Qwen 2.5 1.5B (Local INT4)</strong></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function initRoxiDashboard() {
+    // 1. Robot Eye Expression Engine
+    const leftEye = document.getElementById('eye-left');
+    const rightEye = document.getElementById('eye-right');
+    const exprButtons = document.querySelectorAll('.expr-btn');
+
+    const expressions = {
+      idle: () => {
+        leftEye.className = "eye-unit relative w-28 h-20 rounded-[38px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)] transition-all duration-300 flex items-center justify-center";
+        rightEye.className = "eye-unit relative w-28 h-20 rounded-[38px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)] transition-all duration-300 flex items-center justify-center";
+      },
+      listening: () => {
+        leftEye.className = "eye-unit relative w-28 h-22 rounded-[42px] bg-primary-container shadow-[0_0_48px_12px_rgba(0,217,255,0.6)] transition-all duration-200 flex items-center justify-center scale-105";
+        rightEye.className = "eye-unit relative w-28 h-22 rounded-[42px] bg-primary-container shadow-[0_0_48px_12px_rgba(0,217,255,0.6)] transition-all duration-200 flex items-center justify-center scale-105";
+      },
+      thinking: () => {
+        leftEye.className = "eye-unit relative w-24 h-16 rounded-[28px] bg-secondary-container shadow-[0_0_30px_6px_rgba(50,145,255,0.5)] transition-all duration-300 flex items-center justify-center -rotate-6";
+        rightEye.className = "eye-unit relative w-24 h-16 rounded-[28px] bg-secondary-container shadow-[0_0_30px_6px_rgba(50,145,255,0.5)] transition-all duration-300 flex items-center justify-center rotate-6";
+      },
+      happy: () => {
+        leftEye.className = "eye-unit relative w-28 h-14 rounded-t-[40px] rounded-b-lg bg-tertiary shadow-[0_0_36px_8px_rgba(84,254,191,0.5)] transition-all duration-300 flex items-center justify-center -translate-y-2";
+        rightEye.className = "eye-unit relative w-28 h-14 rounded-t-[40px] rounded-b-lg bg-tertiary shadow-[0_0_36px_8px_rgba(84,254,191,0.5)] transition-all duration-300 flex items-center justify-center -translate-y-2";
+      },
+      sarcastic: () => {
+        leftEye.className = "eye-unit relative w-28 h-12 rounded-[20px] bg-primary-container shadow-[0_0_24px_4px_rgba(0,217,255,0.4)] transition-all duration-300 flex items-center justify-center -rotate-3";
+        rightEye.className = "eye-unit relative w-28 h-22 rounded-[40px] bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.5)] transition-all duration-300 flex items-center justify-center rotate-3";
+      },
+      focused: () => {
+        leftEye.className = "eye-unit relative w-26 h-10 rounded-[14px] bg-primary-container shadow-[0_0_40px_10px_rgba(0,217,255,0.55)] transition-all duration-200 flex items-center justify-center";
+        rightEye.className = "eye-unit relative w-26 h-10 rounded-[14px] bg-primary-container shadow-[0_0_40px_10px_rgba(0,217,255,0.55)] transition-all duration-200 flex items-center justify-center";
+      }
+    };
+
+    exprButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        exprButtons.forEach(b => {
+          b.classList.remove('bg-primary-container', 'text-on-primary-container', 'font-bold', 'shadow-[0_0_14px_rgba(0,217,255,0.5)]');
+          b.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+        });
+        btn.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+        btn.classList.add('bg-primary-container', 'text-on-primary-container', 'font-bold', 'shadow-[0_0_14px_rgba(0,217,255,0.5)]');
+        
+        const mode = btn.dataset.expr;
+        if (expressions[mode]) expressions[mode]();
+      });
+    });
+
+    // 2. Personality Selection System
+    const personaCards = document.querySelectorAll('.personality-card');
+    const bannerPersonaName = document.getElementById('banner-persona-name');
+    const bannerModelName = document.getElementById('banner-model-name');
+
+    personaCards.forEach(card => {
+      card.addEventListener('click', () => {
+        personaCards.forEach(c => {
+          c.classList.remove('bg-surface-container-high', 'shadow-[0_0_20px_rgba(0,217,255,0.25)]');
+          c.classList.add('bg-surface-container');
+          const badge = c.querySelector('.bg-primary-container');
+          if (badge) {
+            badge.remove();
+          }
+        });
+
+        card.classList.add('bg-surface-container-high', 'shadow-[0_0_20px_rgba(0,217,255,0.25)]');
+        card.classList.remove('bg-surface-container');
+
+        const name = card.dataset.name;
+        const role = card.dataset.role;
+        const model = card.dataset.model;
+
+        bannerPersonaName.textContent = `${name} // ${role}`;
+        bannerModelName.textContent = `ACTIVE MODEL: ${model} • Local Inference`;
+      });
+    });
+
+    // 3. Telegram Server State Simulation
+    const tgStatusIndicator = document.getElementById('tg-status-indicator');
+    const tgServerToggle = document.getElementById('tg-server-toggle');
+    const tgBtnLabel = document.getElementById('tg-btn-label');
+    const tgStatePills = document.querySelectorAll('.tg-state-pill');
+
+    function applyTgState(state) {
+      tgStatePills.forEach(p => {
+        p.classList.remove('bg-surface-container-high', 'text-tertiary', 'font-bold', 'text-error', 'text-primary');
+        p.classList.add('text-on-surface-variant');
+      });
+
+      const currentPill = Array.from(tgStatePills).find(p => p.dataset.status === state);
+      if (currentPill) {
+        currentPill.classList.add('bg-surface-container-high', 'font-bold');
+      }
+
+      if (state === 'ONLINE') {
+        tgStatusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#54febf] animate-pulse"></span> ONLINE';
+        tgStatusIndicator.className = "flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-tertiary font-bold tracking-wider";
+        tgBtnLabel.textContent = 'STOP SERVER';
+        if (currentPill) currentPill.classList.add('text-tertiary');
+      } else if (state === 'OFFLINE') {
+        tgStatusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-on-surface-variant"></span> OFFLINE';
+        tgStatusIndicator.className = "flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-on-surface-variant font-bold tracking-wider";
+        tgBtnLabel.textContent = 'START SERVER';
+      } else if (state === 'STARTING') {
+        tgStatusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span> STARTING...';
+        tgStatusIndicator.className = "flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-primary font-bold tracking-wider";
+        tgBtnLabel.textContent = 'INTERRUPT';
+        if (currentPill) currentPill.classList.add('text-primary');
+      } else if (state === 'STOPPING') {
+        tgStatusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-secondary"></span> STOPPING...';
+        tgStatusIndicator.className = "flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-secondary font-bold tracking-wider";
+        tgBtnLabel.textContent = 'WAIT...';
+      } else if (state === 'ERROR') {
+        tgStatusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-error"></span> ERROR: TIMEOUT';
+        tgStatusIndicator.className = "flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-error font-bold tracking-wider";
+        tgBtnLabel.textContent = 'RESTART DAEMON';
+        if (currentPill) currentPill.classList.add('text-error');
+      }
+    }
+
+    tgStatePills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        applyTgState(pill.dataset.status);
+      });
+    });
+
+    tgServerToggle.addEventListener('click', () => {
+      const isOnline = tgStatusIndicator.textContent.includes('ONLINE');
+      applyTgState(isOnline ? 'OFFLINE' : 'ONLINE');
+    });
+
+    // 4. Voice Toggle Button
+    const voiceToggleBtn = document.getElementById('voice-toggle-btn');
+    const voiceStateText = document.getElementById('voice-state-text');
+    let voiceActive = true;
+
+    voiceToggleBtn.addEventListener('click', () => {
+      voiceActive = !voiceActive;
+      voiceStateText.textContent = voiceActive ? 'VOICE: ON' : 'VOICE: MUTED';
+      voiceToggleBtn.classList.toggle('text-primary', voiceActive);
+      voiceToggleBtn.classList.toggle('text-on-surface-variant', !voiceActive);
+    });
+
+    // 5. Interactive Chat Stream Input
+    const promptInput = document.getElementById('prompt-input');
+    const sendBtn = document.getElementById('send-msg-btn');
+    const chatStream = document.getElementById('chat-stream');
+
+    function sendPrompt() {
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      const time = new Date().toLocaleTimeString('en-GB');
+
+      // Append User message
+      const userBubble = document.createElement('div');
+      userBubble.className = "flex flex-col items-end gap-1";
+      userBubble.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="font-label-sm text-label-sm text-on-surface-variant">${time}</span>
+          <span class="font-label-sm text-label-sm text-secondary font-semibold">User (Host)</span>
+        </div>
+        <div class="max-w-[85%] bg-surface-container-highest text-on-surface px-4 py-2.5 rounded-xl rounded-tr-none shadow">
+          <p class="font-body-md text-body-md leading-relaxed">${text}</p>
+        </div>
+      `;
+      chatStream.appendChild(userBubble);
+      promptInput.value = '';
+
+      // Set eye to thinking
+      if (expressions.thinking) expressions.thinking();
+
+      setTimeout(() => {
+        const roxiBubble = document.createElement('div');
+        roxiBubble.className = "flex flex-col items-start gap-1";
+        roxiBubble.innerHTML = `
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-primary-container shadow-[0_0_6px_#00d9ff]"></div>
+            <span class="font-label-sm text-label-sm text-primary font-bold">ROXI (REX)</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant">${new Date().toLocaleTimeString('en-GB')} • 11ms</span>
+          </div>
+          <div class="max-w-[90%] bg-surface-container text-on-surface p-4 rounded-xl rounded-tl-none shadow-lg flex flex-col gap-2">
+            <p class="font-body-md text-body-md leading-relaxed">
+              Synthesized your request: "${text}". Process hook executed in sandboxed runtime without errors.
+            </p>
+            <div class="inline-flex items-center gap-1.5 bg-surface-container-lowest px-2 py-0.5 rounded text-tertiary font-label-sm text-label-sm w-fit">
+              <span class="material-symbols-outlined text-[14px]">done_all</span>
+              <span>Subroutine Complete</span>
+            </div>
+          </div>
+        `;
+        chatStream.appendChild(roxiBubble);
+        chatStream.scrollTop = chatStream.scrollHeight;
+
+        if (expressions.listening) expressions.listening();
+      }, 700);
+
+      chatStream.scrollTop = chatStream.scrollHeight;
+    }
+
+    sendBtn.addEventListener('click', sendPrompt);
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendPrompt();
+    });
+
+  })();
+</script></main></div><footer class="fixed bottom-0 left-0 right-0 z-50 h-8 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-1px_6px_rgba(0,0,0,0.5)] flex items-center justify-between px-space-md"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">VRAM:</span><span class="font-label-sm text-label-sm text-on-surface">4.2 / 12 GB</span><div class="w-12 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary-container w-[35%]"></div></div></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">CPU:</span><span class="font-label-sm text-label-sm text-on-surface">18%</span><div class="w-12 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary-container w-[18%]"></div></div></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">GPU:</span><span class="font-label-sm text-label-sm text-tertiary">41°C</span></div><div class="flex items-center gap-1.5"><div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div><span class="font-label-sm text-label-sm text-on-surface-variant">Local daemon active</span></div></div><div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant">SYNC: LOCAL HOST 127.0.0.1:8080</span><span class="font-label-sm text-label-sm text-primary">ENCRYPTED CORE</span></div></footer></body></html>

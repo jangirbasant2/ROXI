@@ -1,26 +1,34 @@
 """ROXI entry point.
 
-Interactive chat:   python main.py
-Conversation serve: python main.py --serve telegram
+Interactive chat:       python main.py
+Launch Digital Face UI: python main.py --ui
+Conversation serve:     python main.py --serve telegram
   (--serve runs the Telegram chat listener: auto-replies using your local
    model. Running it is your standing authorization for auto-sends.
    Ctrl+C stops.)
 
-Phase 1 addition: WebSocket server for phone connectivity.
+Serve the local HTTP/WS phone server:
+  python main.py --serve websocket
+  python main.py --serve all         # Telegram + HTTP/WS server
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
-import threading
+import os
 import signal
-import sys
-import time
+import threading
+import webbrowser
 
-from app.integrations.websocket_server import start_server, stop_server
 from app.app import build
 from app.core.config import settings
 from app.core.logger import get_logger
+from app.integrations.websocket_server import (
+    WEB_HOST,
+    WEB_PORT,
+    start_server,
+    stop_server,
+)
 
 log = get_logger("main")
 
@@ -33,85 +41,79 @@ def _run_telegram_in_thread() -> None:
     lst.serve_forever()
 
 
-def _run_websocket_keepalive(loop: asyncio.AbstractEventLoop) -> None:
-    """Keep a thread alive that simply runs the event loop forever."""
-    asyncio.set_event_loop(loop)
-    loop.run_forever()
+def serve(which: str, open_browser: bool = False) -> int:
+    """Run one or more long-lived services on a single dedicated event loop.
 
-
-def serve(which: str) -> int:
-    # Create a dedicated event loop for this serve session
+    The HTTP server must own the loop (``run_until_complete`` / ``run_forever``)
+    rather than being scheduled from a background thread: an asyncio loop can
+    only run in one thread, and starting it twice raises
+    "This event loop is already running".
+    """
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-
-    # Start the WS/HTTP server (this schedules things inside the loop)
-    runner_future = loop.create_task(start_server())
-
-    jobs: list[threading.Thread] = []
+    runner = None
     threads: dict[str, threading.Thread] = {}
 
-    if which in ("telegram", "all"):
-        t = threading.Thread(target=_run_telegram_in_thread, name="serve-telegram", daemon=True)
-        t.start()
-        threads["telegram"] = t
-
-    if which in ("websocket", "all"):
-        # Thread that keeps the loop running
-        kw = {"target": lambda: _run_websocket_keepalive(loop), "name": "serve-websocket", "daemon": True}
-        t = threading.Thread(**kw)
-        t.start()
-        threads["websocket"] = t
-
-    log.info("Serve mode: %s", which)
-    log.info("  Telegram listener: %s", "active" if which in ("telegram", "all") else "inactive")
-    log.info("  WS+HTTP server: %s", "active" if which in ("websocket", "all") else "inactive")
-
-    # Store references for cleanup
-    serve_loop = loop
-    serve_runner_future = runner_future
-    serve_threads = threads
-
-    def _shutdown() -> None:
-        log.info("Shutting down ROXI serve mode...")
-        # Stop WS server
-        if serve_runner_future and not serve_runner_future.done():
-            serve_runner_future.cancel()
-        # Stop all threads by stopping the loop
-        serve_loop.call_soon_threadsafe(serve_loop.stop)
-        # Wait for threads
-        for name, th in serve_threads.items():
-            th.join(timeout=5)
-        # Close the loop
-        serve_loop.close()
-        log.info("Shutdown complete.")
-
-    # Handle Ctrl+C gracefully
-    def _sig_handler(sig, frame):
-        _shutdown()
-        sys.exit(0)
-
-    signal.signal(signal.SIGINT, _sig_handler)
-    signal.signal(signal.SIGTERM, _sig_handler)
-
-    # Run the event loop forever
     try:
+        if which in ("websocket", "all"):
+            runner = loop.run_until_complete(start_server())
+
+        if which in ("telegram", "all"):
+            t = threading.Thread(target=_run_telegram_in_thread,
+                                 name="serve-telegram", daemon=True)
+            t.start()
+            threads["telegram"] = t
+
+        log.info("Serve mode: %s", which)
+        log.info("  Telegram listener: %s",
+                 "active" if which in ("telegram", "all") else "inactive")
+        log.info("  WS+HTTP server: %s",
+                 "active" if which in ("websocket", "all") else "inactive")
+
+        if open_browser:
+            ui_url = f"http://{WEB_HOST}:{WEB_PORT}/"
+            log.info("Opening ROXI Digital Face HUD in browser: %s", ui_url)
+            threading.Timer(0.8, lambda: webbrowser.open(ui_url)).start()
+
+        def _stop(sig, frame):
+            loop.call_soon_threadsafe(loop.stop)
+
+        signal.signal(signal.SIGINT, _stop)
+        signal.signal(signal.SIGTERM, _stop)
+
         loop.run_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        _shutdown()
+        log.info("Shutting down ROXI serve mode...")
+        if runner is not None:
+            try:
+                loop.run_until_complete(stop_server(runner))
+            except Exception as exc:  # pragma: no cover - best-effort cleanup
+                log.warning("Server cleanup failed: %s", exc)
+        loop.close()
+        for name, thread in threads.items():
+            thread.join(timeout=5)
+        log.info("Shutdown complete.")
 
     return 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="ROXI — local-first personal AI assistant")
+    ap.add_argument("--ui", action="store_true",
+                    help="Launch ROXI with the interactive 3D digital face HUD in browser")
     ap.add_argument("--serve", choices=["telegram", "websocket", "all"], default=None,
-                    help="Run the Telegram listener, WS phone server, or both")
+                    help="Run the Telegram listener, WS/HTTP server, or both")
     args = ap.parse_args()
     log.info("ROXI starting. workspace=%s model=%s", settings.workspace, settings.ollama_model)
+
+    if args.ui:
+        return serve("websocket", open_browser=True)
+
     if args.serve:
         return serve(args.serve)
+
     cli = build()
     cli.start()
     return 0

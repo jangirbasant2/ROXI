@@ -1,0 +1,32 @@
+{
+  "personality_id": "eva",
+  "avatar_mode": "eyes",
+  "eye_type": "robotic_expressive",
+  "color_primary": "#C084FC",
+  "color_secondary": "#9333EA",
+  "color_glow": "rgba(192, 132, 252, 0.5)",
+  "color_aura": "rgba(192, 132, 252, 0.35)",
+  "pupil_style": "warm",
+  "breathe_speed": 1.7,
+  "head_sway_amplitude": 0.025,
+  "blink_interval_min": 2.6,
+  "blink_interval_max": 5.0,
+  "blink_duration": 220,
+  "saccade_frequency": 2.4,
+  "signature_emotions": [
+    "happy",
+    "caring",
+    "curious",
+    "empathetic",
+    "surprised",
+    "playful",
+    "thoughtful"
+  ],
+  "default_emotion": "empathetic",
+  "face_coords": {
+    "eye_left": [305, 380, 24],
+    "eye_right": [415, 380, 24],
+    "mouth": [360, 448, 30, 15],
+    "head_center": [360, 380]
+  }
+}

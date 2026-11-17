@@ -97,3 +97,125 @@ class TaskManager:
 
 
 manager = TaskManager()
+
+
+# ==============================================================================
+# Autonomous Task Subsystem & Tool Definitions
+# ==============================================================================
+
+import json
+from app.tasks.state import AutonomousTask, AutonomousTaskState
+from app.tasks.store import TaskStore, get_task_store
+from app.tasks.engine import AutonomousTaskEngine, get_task_engine
+from app.security.permissions import PermissionLevel
+from app.tools.registry import ToolDefinition
+
+
+def _h_task_create(args: dict[str, Any]) -> str:
+    goal = str(args.get("goal", "")).strip()
+    steps = args.get("steps", [])
+    if not goal:
+        return "ERROR: goal is required"
+    if not isinstance(steps, list):
+        return "ERROR: steps must be a list of step dicts"
+    engine = get_task_engine()
+    task = engine.create_task(goal=goal, steps=steps)
+    return json.dumps(task.to_dict(), indent=2)
+
+
+def _h_task_step(args: dict[str, Any]) -> str:
+    task_id = str(args.get("task_id", "")).strip()
+    if not task_id:
+        return "ERROR: task_id is required"
+    engine = get_task_engine()
+    res = engine.step(task_id=task_id)
+    return json.dumps(res, indent=2)
+
+
+def _h_task_approve(args: dict[str, Any]) -> str:
+    task_id = str(args.get("task_id", "")).strip()
+    if not task_id:
+        return "ERROR: task_id is required"
+    engine = get_task_engine()
+    res = engine.approve(task_id=task_id)
+    return json.dumps(res, indent=2)
+
+
+def _h_task_cancel(args: dict[str, Any]) -> str:
+    task_id = str(args.get("task_id", "")).strip()
+    if not task_id:
+        return "ERROR: task_id is required"
+    engine = get_task_engine()
+    res = engine.cancel(task_id=task_id)
+    return json.dumps(res, indent=2)
+
+
+def _h_task_list(args: dict[str, Any]) -> str:
+    state = args.get("state")
+    store = get_task_store()
+    tasks = store.list_all(state=state)
+    return json.dumps([t.to_dict() for t in tasks], indent=2)
+
+
+def _h_task_status(args: dict[str, Any]) -> str:
+    task_id = str(args.get("task_id", "")).strip()
+    if not task_id:
+        return "ERROR: task_id is required"
+    store = get_task_store()
+    task = store.get(task_id)
+    if not task:
+        return f"ERROR: Task {task_id} not found"
+    return json.dumps(task.to_dict(), indent=2)
+
+
+TASK_TOOLS = [
+    ToolDefinition(
+        name="task_create",
+        description="Create an autonomous multi-step execution plan and task.",
+        level=PermissionLevel.L1_LOW_RISK,
+        parameters={"goal": "Overall objective", "steps": "List of {tool, args, name} step definitions"},
+        handler=_h_task_create,
+        confirm_message="Create autonomous task execution plan",
+    ),
+    ToolDefinition(
+        name="task_step",
+        description="Execute the next step of an autonomous task.",
+        level=PermissionLevel.L1_LOW_RISK,
+        parameters={"task_id": "Task ID"},
+        handler=_h_task_step,
+    ),
+    ToolDefinition(
+        name="task_approve",
+        description="Approve a paused task waiting for user confirmation on a high-risk step.",
+        level=PermissionLevel.L2_CONSEQUENTIAL,
+        parameters={"task_id": "Task ID"},
+        handler=_h_task_approve,
+        confirm_message="Approve and execute high-risk task step",
+    ),
+    ToolDefinition(
+        name="task_cancel",
+        description="Cancel an active autonomous task.",
+        level=PermissionLevel.L1_LOW_RISK,
+        parameters={"task_id": "Task ID"},
+        handler=_h_task_cancel,
+    ),
+    ToolDefinition(
+        name="task_list",
+        description="List autonomous tasks in the persistent queue.",
+        level=PermissionLevel.L0_READ,
+        parameters={"state": "Optional filter (PLANNING, READY, RUNNING, COMPLETED, etc.)"},
+        handler=_h_task_list,
+    ),
+    ToolDefinition(
+        name="task_status",
+        description="Get detailed status and step progress of a specific autonomous task.",
+        level=PermissionLevel.L0_READ,
+        parameters={"task_id": "Task ID"},
+        handler=_h_task_status,
+    ),
+]
+
+
+def register_task_tools(reg: Any) -> None:
+    for tool in TASK_TOOLS:
+        reg.register(tool)

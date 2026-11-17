@@ -109,7 +109,8 @@ class Responder:
         try:
             # Serve mode is always local: fast, offline, no cloud cost per message.
             res = self.router.chat(messages, user_text=text, route="local")
-            answer = res.text.strip() or "(no reply generated)"
+            from app.models.thinking import strip_think
+            answer = strip_think(res.text.strip()) or "(no reply generated)"
         except Exception as e:
             log.error("Responder model error: %s", e)
             return ("Sorry — my local AI is unreachable right now. "

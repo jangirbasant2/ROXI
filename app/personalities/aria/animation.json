@@ -1,0 +1,32 @@
+{
+  "personality_id": "aria",
+  "avatar_mode": "eyes",
+  "eye_type": "robotic_expressive",
+  "color_primary": "#38BDF8",
+  "color_secondary": "#0284C7",
+  "color_glow": "rgba(56, 189, 248, 0.45)",
+  "color_aura": "rgba(56, 189, 248, 0.35)",
+  "pupil_style": "gentle",
+  "breathe_speed": 1.5,
+  "head_sway_amplitude": 0.02,
+  "blink_interval_min": 3.5,
+  "blink_interval_max": 6.0,
+  "blink_duration": 260,
+  "saccade_frequency": 3.0,
+  "signature_emotions": [
+    "focused",
+    "curious",
+    "encouraging",
+    "happy",
+    "thinking",
+    "confused",
+    "understanding"
+  ],
+  "default_emotion": "focused",
+  "face_coords": {
+    "eye_left": [305, 380, 24],
+    "eye_right": [415, 380, 24],
+    "mouth": [360, 448, 30, 15],
+    "head_center": [360, 380]
+  }
+}

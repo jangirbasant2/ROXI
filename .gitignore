@@ -41,3 +41,12 @@ test-results/
 # Node (if a web UI is added later)
 node_modules/
 dist/
+
+# Tauri & Rust
+src-tauri/target/
+src-tauri/gen/
+
+# Temp test files
+stdout.txt
+stderr.txt
+*.mp3

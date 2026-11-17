@@ -64,45 +64,53 @@ class Doc:
 def _read_pdf(path: Path) -> Doc:
     import fitz
     d = fitz.open(path)
-    doc = Doc(name=path.name, kind="pdf", meta={"pages": len(d)})
-    for i, page in enumerate(d):
-        t = page.get_text().strip()
-        # tables (basic): pipe-joined cell text
-        for tab in page.find_tables():
-            try:
-                rows = tab.extract()
-                doc.tables.append("\n".join(" | ".join((c or "") for c in r) for r in rows[:20])[:2000])
-            except Exception:
-                continue
-        doc.pages.append(DocPage(n=i + 1, text=t))
-    avg = doc.chars / max(doc.page_count, 1)
-    if doc.page_count and avg < 60:
-        log.info("PDF looks scanned (%.0f chars/page) — vision fallback", avg)
-        doc.meta["scanned"] = True
-        _ocr_pages_pdf(path, doc)
-    return doc
+    try:
+        doc = Doc(name=path.name, kind="pdf", meta={"pages": len(d)})
+        for i, page in enumerate(d):
+            t = page.get_text().strip()
+            # tables (basic): pipe-joined cell text
+            for tab in page.find_tables():
+                try:
+                    rows = tab.extract()
+                    doc.tables.append("\n".join(" | ".join((c or "") for c in r) for r in rows[:20])[:2000])
+                except Exception:
+                    continue
+            doc.pages.append(DocPage(n=i + 1, text=t))
+        avg = doc.chars / max(doc.page_count, 1)
+        if doc.page_count and avg < 60:
+            log.info("PDF looks scanned (%.0f chars/page) — vision fallback", avg)
+            doc.meta["scanned"] = True
+            _ocr_pages_pdf(path, doc)
+        return doc
+    finally:
+        d.close()
 
 
 def _ocr_pages_pdf(path: Path, doc: Doc) -> None:
     from app.integrations import vision as vision_mod
     import fitz
     d = fitz.open(path)
-    for i, page in enumerate(d):
-        if i >= MAX_VISION_PAGES:
-            doc.meta["vision_truncated"] = True
-            break
-        pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
-        tmp = path.parent / f"_ocr_p{i + 1}.png"
-        pix.save(tmp)
-        try:
-            seen = vision_mod.describe_image(
-                tmp, "Read ALL visible text in this document page exactly. "
-                     "Then describe diagrams/tables briefly.")
-        finally:
-            tmp.unlink(missing_ok=True)
-        if not seen.startswith("ERROR"):
-            doc.pages[i] = DocPage(n=i + 1, text=f"[OCR page {i + 1}] {seen}", via="vision")
-    doc.meta["ocr_pages"] = min(doc.page_count, MAX_VISION_PAGES)
+    try:
+        for i, page in enumerate(d):
+            if i >= MAX_VISION_PAGES:
+                doc.meta["vision_truncated"] = True
+                break
+            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
+            tmp = path.parent / f"_ocr_p{i + 1}.png"
+            pix.save(tmp)
+            try:
+                seen = vision_mod.describe_image(
+                    tmp, "Read ALL visible text in this document page exactly. "
+                         "Then describe diagrams/tables briefly.")
+            finally:
+                tmp.unlink(missing_ok=True)
+            if not seen.startswith("ERROR") and not seen.startswith("Vision model"):
+                doc.pages[i] = DocPage(n=i + 1, text=f"[OCR page {i + 1}] {seen}", via="vision")
+            elif not doc.pages[i].text.strip():
+                doc.pages[i] = DocPage(n=i + 1, text=f"[OCR page {i + 1}] {seen}", via="vision")
+        doc.meta["ocr_pages"] = min(doc.page_count, MAX_VISION_PAGES)
+    finally:
+        d.close()
 
 
 def _read_docx(path: Path) -> Doc:

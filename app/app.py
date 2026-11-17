@@ -1,7 +1,12 @@
 """Assemble ROXI: providers, tools, agents, memory, loop, CLI."""
 from app.agents.supervisor import Supervisor
 from app.browser import register_browser_tools
+from app.coding import register_coding_tools
+from app.memory import register_episodic_tools
+from app.security import register_security_tools
+from app.tasks import register_task_tools
 from app.computer import register_computer_tools
+from app.integrations.google import register_google_tools
 from app.core.config import settings
 from app.core.logger import get_logger
 from app.core.loop import AutonomousLoop
@@ -12,6 +17,7 @@ from app.memory.store import LongTermMemory, ShortTermMemory
 from app.models.ollama_provider import OllamaProvider
 from app.models.router import ModelRouter
 from app.tools.files import register_file_tools
+from app.tools.imagegen import register_image_tools
 from app.tools.registry import ToolDefinition, registry
 from app.tools.terminal import register_terminal_tools
 from app.ui import CLI
@@ -43,8 +49,14 @@ def build() -> CLI:
 
     register_file_tools(registry)
     register_terminal_tools(registry)
+    register_image_tools(registry)
     register_browser_tools(registry)
     register_computer_tools(registry)
+    register_google_tools(registry)
+    register_coding_tools(registry)
+    register_task_tools(registry)
+    register_security_tools(registry)
+    register_episodic_tools(registry)
     register_integration_tools(registry)
     register_phone_tools(registry)
     register_telegram_tools(registry)

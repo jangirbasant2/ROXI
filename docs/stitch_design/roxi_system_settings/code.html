@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-background":"#dfe2ee","on-primary-fixed":"#001f26","outline-variant":"#3c494d","inverse-surface":"#dfe2ee","on-secondary-fixed-variant":"#004788","surface-bright":"#353942","secondary-fixed":"#d5e3ff","surface-container-high":"#262a33","on-secondary-fixed":"#001b3c","outline":"#859398","primary-container":"#00d9ff","tertiary-fixed":"#53febe","error":"#ffb4ab","on-secondary-container":"#002a55","surface-container-low":"#181c24","surface-container-highest":"#31353e","on-primary-fixed-variant":"#004e5d","secondary-container":"#3291ff","on-secondary":"#003061","tertiary-container":"#27e1a4","on-surface-variant":"#bbc9ce","tertiary":"#54febf","secondary-fixed-dim":"#a7c8ff","surface-container-lowest":"#0a0e16","primary-fixed":"#aeecff","on-error-container":"#ffdad6","on-tertiary":"#003826","surface":"#0f131b","on-tertiary-container":"#005f42","surface-variant":"#31353e","on-primary":"#003641","surface-container":"#1c2028","surface-tint":"#00d9ff","on-surface":"#dfe2ee","surface-dim":"#0f131b","primary-fixed-dim":"#00d9ff","on-tertiary-fixed-variant":"#005138","secondary":"#a7c8ff","on-tertiary-fixed":"#002114","inverse-on-surface":"#2c3039","inverse-primary":"#00687b","background":"#0f131b","error-container":"#93000a","primary":"#afecff","on-primary-container":"#005b6c","tertiary-fixed-dim":"#26e1a4","on-error":"#690005"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1rem","margin":"1rem","gutter-desktop":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-xl":"2.5rem","space-lg":"1.5rem","space-sm":"0.5rem","margin-desktop":"2rem"},"fontFamily":{"headline-lg-mobile":["Space Grotesk"],"headline-lg":["Space Grotesk"],"body-sm":["Plus Jakarta Sans"],"headline-xl":["Space Grotesk"],"label-lg":["JetBrains Mono"],"label-sm":["JetBrains Mono"],"body-lg":["Plus Jakarta Sans"],"headline-md":["Space Grotesk"],"label-md":["JetBrains Mono"],"headline-xl-mobile":["Space Grotesk"],"body-md":["Plus Jakarta Sans"]},"fontSize":{"headline-lg-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","letterSpacing":"0.01em","fontWeight":"400"}],"headline-xl":["3rem",{"lineHeight":"3.5rem","letterSpacing":"-0.03em","fontWeight":"600"}],"label-lg":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0.04em","fontWeight":"500"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.08em","fontWeight":"600"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-md":["1.375rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"500"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.06em","fontWeight":"500"}],"headline-xl-mobile":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-md":["0.9375rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}]}}}}</script></head><body class="bg-background font-body-md text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 z-50 h-14 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)] flex items-center justify-between px-space-md select-none"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-sm"><div class="w-3 h-3 rounded-full bg-primary-container shadow-[0_0_12px_rgba(0,217,255,0.8)]"></div><span class="font-headline-md text-headline-md tracking-wider text-primary uppercase">ROXI</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">v2.5 OS</span></div><div class="h-4 w-[1px] bg-outline-variant/40"></div><div class="flex items-center gap-space-xs px-2 py-0.5 rounded-full bg-surface-container-high"><div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div><span class="font-label-sm text-label-sm text-tertiary uppercase">ONLINE</span></div><div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low"><span class="material-symbols-outlined text-[14px] text-primary-fixed-dim">speed</span><span class="font-label-sm text-label-sm text-on-surface-variant">14ms Local</span></div><div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-surface-container-high"><span class="material-symbols-outlined text-[14px] text-secondary">memory</span><span class="font-label-sm text-label-sm text-secondary font-medium">[Qwen 2.5 1.5B]</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-low"><span class="font-label-sm text-label-sm text-on-surface-variant mr-1">VOICE</span><div class="w-1 h-2 rounded-full bg-primary/40"></div><div class="w-1 h-4 rounded-full bg-primary-container animate-pulse"></div><div class="w-1 h-3 rounded-full bg-primary/80"></div><div class="w-1 h-5 rounded-full bg-primary-container animate-pulse"></div><div class="w-1 h-2 rounded-full bg-primary/30"></div></div><div class="flex items-center gap-space-sm pl-2"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex items-center gap-1 bg-surface-container-high rounded p-0.5"><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">minimize</span></button><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">crop_square</span></button><button class="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-error-container hover:text-error transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">close</span></button></div></div></div></header><aside class="fixed left-0 top-14 bottom-8 w-64 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex flex-col justify-between py-space-md"><div class="flex flex-col gap-space-md px-space-sm"><div class="px-space-md py-space-xs flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant">Workspace Rails</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">tune</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_-2px_rgba(0,217,255,0.4)]"><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[18px]">grid_view</span>Dashboard</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="conversations" href="#"><span class="material-symbols-outlined text-[18px]">forum</span>Conversations</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="personality-studio" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span>Personality Studio</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="memory" href="#"><span class="material-symbols-outlined text-[18px]">neurology</span>Memory</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="reminders" href="#"><span class="material-symbols-outlined text-[18px]">notifications_active</span>Reminders</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="files" href="#"><span class="material-symbols-outlined text-[18px]">folder_data</span>Files</a><a class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="task-history" href="#"><span class="material-symbols-outlined text-[18px]">history</span>Task History</a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-2.5 rounded-lg transition-all bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_-2px_rgba(0,217,255,0.4)]" data-path="settings" href="#"><span class="material-symbols-outlined text-[18px]">settings</span>Settings</a></nav></div><div class="px-space-md"><div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Inference Engine</span><span class="w-2 h-2 rounded-full bg-tertiary"></span></div><div class="font-label-md text-label-md text-primary font-medium truncate">Active: Qwen 2.5 1.5B</div><div class="h-1 w-full rounded bg-surface-container-highest overflow-hidden"><div class="h-full bg-primary-container w-3/4 rounded shadow-[0_0_8px_rgba(0,217,255,0.6)]"></div></div></div></div></aside><div class="pl-64"><main class="pt-14 pb-8 min-h-screen bg-background w-full px-space-lg"><div class="flex flex-col w-full">
+<div class="flex items-center justify-between pb-space-lg">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-primary-container">SYSTEM.CONFIG // KERNEL v2.5</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container shadow-[0_0_8px_rgba(0,217,255,0.8)]"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">HOST: DAEMON_LOCAL_NODE</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">System &amp; Companion Parameters</h1>
+</div>
+<div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-2 rounded-xl shadow-sm">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">HARDWARE ACCEL</span>
+<span class="font-label-sm text-label-sm text-tertiary font-semibold">CUDA 12.4 ENGAGED</span>
+</div>
+<div class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse shadow-[0_0_8px_rgba(39,225,164,0.7)]"></div>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-space-lg">
+<!-- Left Category Navigation Strip -->
+<div class="col-span-12 xl:col-span-3 flex flex-col gap-space-sm">
+<div class="bg-surface-container-low p-space-sm rounded-xl shadow-md flex flex-col gap-1">
+<div class="px-space-sm py-2 flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Subsystem Domains</span>
+<span class="font-label-sm text-label-sm text-primary">06 TIERS</span>
+</div>
+<button class="category-nav-btn w-full flex items-center justify-between px-space-md py-3 rounded-lg bg-surface-container-high text-primary shadow-[0_0_12px_-2px_rgba(0,217,255,0.25)] transition-all text-left" id="tab-btn-general" onclick="switchCategory('general')" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+<span class="font-label-md text-label-md font-semibold tracking-wide">GENERAL</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary-container">01</span>
+</button>
+<button class="category-nav-btn w-full flex items-center justify-between px-space-md py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-left" id="tab-btn-models" onclick="switchCategory('models')" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">memory</span>
+<span class="font-label-md text-label-md tracking-wide">AI &amp; MODELS</span>
+</div>
+<span class="font-label-sm text-label-sm opacity-60">02</span>
+</button>
+<button class="category-nav-btn w-full flex items-center justify-between px-space-md py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-left" id="tab-btn-avatar" onclick="switchCategory('avatar')" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+<span class="font-label-md text-label-md tracking-wide">AVATAR &amp; OCULAR</span>
+</div>
+<span class="font-label-sm text-label-sm opacity-60">03</span>
+</button>
+<button class="category-nav-btn w-full flex items-center justify-between px-space-md py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-left" id="tab-btn-voice" onclick="switchCategory('voice')" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">graphic_eq</span>
+<span class="font-label-md text-label-md tracking-wide">VOICE &amp; AUDIO</span>
+</div>
+<span class="font-label-sm text-label-sm opacity-60">04</span>
+</button>
+<button class="category-nav-btn w-full flex items-center justify-between px-space-md py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-left" id="tab-btn-telegram" onclick="switchCategory('telegram')" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span class="font-label-md text-label-md tracking-wide">TELEGRAM BRIDGE</span>
+</div>
+<span class="font-label-sm text-label-sm opacity-60">05</span>
+</button>
+<button class="category-nav-btn w-full flex items-center justify-between px-space-md py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-left" id="tab-btn-security" onclick="switchCategory('security')" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+<span class="font-label-md text-label-md tracking-wide">SECURITY &amp; PERMS</span>
+</div>
+<span class="font-label-sm text-label-sm opacity-60">06</span>
+</button>
+</div>
+<!-- Quick Telemetry HUD snippet -->
+<div class="bg-surface-container-low p-space-md rounded-xl shadow-md flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Active Configuration</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high font-label-sm text-label-sm text-secondary">HOT-RELOAD</span>
+</div>
+<div class="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+<div class="flex justify-between"><span>PROFILE:</span><span class="text-primary">REX-CYBERPUNK</span></div>
+<div class="flex justify-between"><span>INFERENCE:</span><span class="text-tertiary">QWEN 2.5 1.5B</span></div>
+<div class="flex justify-between"><span>CONTEXT:</span><span class="text-on-surface">32,768 TOKENS</span></div>
+<div class="flex justify-between"><span>RPC PORT:</span><span class="text-on-surface">8081 [SECURE]</span></div>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-tertiary">verified</span>
+<span class="font-label-sm text-label-sm">Integrity checksum 9ff2a-0a verified</span>
+</div>
+</div>
+</div>
+<!-- Main Settings Workspace Workspace -->
+<div class="col-span-12 xl:col-span-9 flex flex-col gap-space-lg">
+<!-- SECTION 1: GENERAL PREFERENCES -->
+<section class="config-section flex flex-col gap-space-md" id="section-general">
+<div class="bg-surface-container-low p-space-lg rounded-xl shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">toggle_on</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">General Preferences</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded bg-surface-container-high text-on-surface-variant uppercase">Runtime Workspace</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- App Theme -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Application Theme</span>
+<span class="font-label-sm text-label-sm text-primary">Cyber Dark (Active)</span>
+</label>
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-2.5 rounded-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-high transition-colors">
+<option selected="" value="cyber-dark">Cyber Dark (Cyan Photonic)</option>
+<option value="deep-void">Deep Void (OLED Carbon)</option>
+<option value="monochrome-hud">Monochrome HUD (Amber High-Contrast)</option>
+<option value="ghost-terminal">Ghost Terminal (Slate Minimum)</option>
+</select>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Primary visual styling and photon emission depth hierarchy.</span>
+</div>
+<!-- Default Personality -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Default Persona Matrix</span>
+<span class="font-label-sm text-label-sm text-tertiary">REX Loaded</span>
+</label>
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-2.5 rounded-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-high transition-colors">
+<option selected="" value="rex">REX - Hyper-Perceptive Autonomous Guardian</option>
+<option value="aria">ARIA - Analytical Research Assistant</option>
+<option value="zenith">ZENITH - High-Velocity Code Synthesizer</option>
+<option value="raw">RAW - Unfiltered Base Core</option>
+</select>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Determines baseline system prompt, tone modulation, and reflex speed.</span>
+</div>
+<!-- Launch on Startup -->
+<div class="bg-surface-container p-space-md rounded-lg flex items-center justify-between">
+<div class="flex flex-col gap-1 pr-4">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Launch on Windows Startup</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Initialize ROXI daemon and neural weights silently on boot.</span>
+</div>
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 flex items-center justify-end transition-all shadow-[0_0_8px_rgba(0,217,255,0.4)]" onclick="toggleSwitch(this)" type="button">
+<span class="w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm"></span>
+</button>
+</div>
+<!-- System Language -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>System Language &amp; Locale</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">UTF-8</span>
+</label>
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-2.5 rounded-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-high transition-colors">
+<option selected="" value="en-US">English (United States) - Latency Optimized</option>
+<option value="en-GB">English (United Kingdom)</option>
+<option value="ja-JP">Japanese (日本語)</option>
+<option value="de-DE">German (Deutsch)</option>
+</select>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Affects speech-to-text token vocabulary and audio synthesizer phonemes.</span>
+</div>
+<!-- HUD Sound Effects -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2 md:col-span-2">
+<div class="flex items-center justify-between">
+<div>
+<span class="font-label-md text-label-md text-on-surface font-semibold">HUD Mechanical Sound Effects</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Synthesized acoustic clicks, photon hums, and low-frequency confirmation tones.</p>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-lowest p-1 rounded-lg">
+<button class="px-3 py-1 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors" type="button">Muted</button>
+<button class="px-3 py-1 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold shadow-[0_0_8px_rgba(0,217,255,0.4)]" type="button">Tactile 40%</button>
+<button class="px-3 py-1 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors" type="button">Acoustic 100%</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: AVATAR & ROBOTIC EYE CONTROLS -->
+<section class="config-section flex flex-col gap-space-md" id="section-avatar">
+<div class="bg-surface-container-low p-space-lg rounded-xl shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">view_in_ar</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">Avatar &amp; Robotic Eye Controls</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded bg-surface-container-high text-tertiary uppercase">Ocular Engine Active</span>
+</div>
+<!-- Live Eye Preview Screen -->
+<div class="relative w-full h-48 bg-surface-container-lowest rounded-xl overflow-hidden flex flex-col items-center justify-center p-space-md shadow-inner">
+<!-- Scanline layer -->
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(10,14,22,0.85)_100%)] pointer-events-none z-10"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent pointer-events-none z-10"></div>
+<!-- Interactive HUD overlay -->
+<div class="absolute top-3 left-4 z-20 flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-widest">LIVE OCULAR RENDER</span>
+</div>
+<div class="absolute top-3 right-4 z-20 font-label-sm text-label-sm text-on-surface-variant">
+              FPS: 120.4 // OLED 1080x480
+            </div>
+<!-- Companion Eyes Container -->
+<div class="relative z-20 flex items-center justify-center gap-10 scale-100 transition-transform duration-300" id="eye-viewport">
+<!-- Left Eye -->
+<div class="w-16 h-24 rounded-full bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)] flex items-center justify-center transition-all duration-200" id="left-eye">
+<div class="w-10 h-16 rounded-full bg-background flex items-center justify-center">
+<div class="w-6 h-10 rounded-full bg-surface-bright flex items-center justify-center">
+<div class="w-2.5 h-4 rounded-full bg-on-background shadow-[0_0_8px_#ffffff]"></div>
+</div>
+</div>
+</div>
+<!-- Right Eye -->
+<div class="w-16 h-24 rounded-full bg-primary-container shadow-[0_0_36px_8px_rgba(0,217,255,0.45)] flex items-center justify-center transition-all duration-200" id="right-eye">
+<div class="w-10 h-16 rounded-full bg-background flex items-center justify-center">
+<div class="w-6 h-10 rounded-full bg-surface-bright flex items-center justify-center">
+<div class="w-2.5 h-4 rounded-full bg-on-background shadow-[0_0_8px_#ffffff]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Sub-hud status bar within preview -->
+<div class="absolute bottom-2 left-0 right-0 z-20 flex items-center justify-between px-6 font-label-sm text-label-sm text-on-surface-variant/80">
+<span>STATE: AWARE // GAZE TRACKING STABILIZED</span>
+<span>DAMPING COEFFICIENT: 0.84</span>
+</div>
+</div>
+<!-- Controls Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Glow Color Picker & Presets -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-3">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Eye Primary Glow Photons</span>
+<span class="font-label-sm text-label-sm text-primary" id="active-color-code">#00D9FF</span>
+</label>
+<div class="flex items-center gap-space-sm">
+<!-- Cyan default -->
+<button class="flex-1 py-2 px-3 rounded-lg bg-surface-container-lowest flex items-center justify-center gap-2 hover:bg-surface-container-high transition-all" onclick="setEyeGlow('#00D9FF', 'rgba(0,217,255,0.45)')" type="button">
+<span class="w-3.5 h-3.5 rounded-full bg-primary-container shadow-[0_0_8px_#00d9ff]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Cyan</span>
+</button>
+<!-- Electric Amber -->
+<button class="flex-1 py-2 px-3 rounded-lg bg-surface-container-lowest flex items-center justify-center gap-2 hover:bg-surface-container-high transition-all" onclick="setEyeGlow('#FFB547', 'rgba(255,181,71,0.45)')" type="button">
+<span class="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_8px_#ffb547]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Amber</span>
+</button>
+<!-- Emerald -->
+<button class="flex-1 py-2 px-3 rounded-lg bg-surface-container-lowest flex items-center justify-center gap-2 hover:bg-surface-container-high transition-all" onclick="setEyeGlow('#27E1A4', 'rgba(39,225,164,0.45)')" type="button">
+<span class="w-3.5 h-3.5 rounded-full bg-tertiary-container shadow-[0_0_8px_#27e1a4]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Emerald</span>
+</button>
+<!-- Cyber Violet -->
+<button class="flex-1 py-2 px-3 rounded-lg bg-surface-container-lowest flex items-center justify-center gap-2 hover:bg-surface-container-high transition-all" onclick="setEyeGlow('#A7C8FF', 'rgba(167,200,255,0.45)')" type="button">
+<span class="w-3.5 h-3.5 rounded-full bg-secondary shadow-[0_0_8px_#a7c8ff]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Violet</span>
+</button>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Changes photon wavelength rendered on hardware OLED/LCD eye display module.</span>
+</div>
+<!-- Eye Size Scale Slider -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Scale Proportion</span>
+<span class="font-label-sm text-label-sm text-primary" id="scale-indicator">Standard Medium (100%)</span>
+</div>
+<input class="w-full accent-primary-container bg-surface-container-lowest rounded h-1 cursor-pointer" max="130" min="70" oninput="updateEyeScale(this.value)" type="range" value="100"/>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant pt-1">
+<span>Compact (70%)</span>
+<span>Medium (100%)</span>
+<span>Fill Screen (130%)</span>
+</div>
+</div>
+<!-- Blinking Rate -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Organic Blinking Rate</span>
+<span class="font-label-sm text-label-sm text-primary" id="blink-val">8 blinks/min</span>
+</div>
+<input class="w-full accent-primary-container bg-surface-container-lowest rounded h-1 cursor-pointer" max="16" min="4" oninput="document.getElementById('blink-val').textContent = this.value + ' blinks/min'" type="range" value="8"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Simulates lifelike involuntary ocular micro-refresh cycles.</span>
+</div>
+<!-- Pupil Movement Damping & Reactivity -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Expression Reactivity</span>
+<span class="font-label-sm text-label-sm text-tertiary">HIGH SENSITIVITY</span>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<button class="py-2 rounded bg-surface-container-lowest text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm" type="button">Damped</button>
+<button class="py-2 rounded bg-surface-container-lowest text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm" type="button">Natural</button>
+<button class="py-2 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold shadow-[0_0_8px_rgba(0,217,255,0.4)]" type="button">High Reflex</button>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Speed of response to mouse vectors, speech tones, and audio triggers.</span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: AI & LOCAL MODEL CONFIG -->
+<section class="config-section flex flex-col gap-space-md" id="section-models">
+<div class="bg-surface-container-low p-space-lg rounded-xl shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">neurology</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">AI &amp; Local Model Architecture</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded bg-surface-container-high text-primary uppercase">vLLM Engine Active</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Model Selector Dropdown -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2 md:col-span-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Default Local Inference Engine</span>
+<span class="font-label-sm text-label-sm text-tertiary">Direct Tensor Loaded</span>
+</label>
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-3 rounded-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-high transition-colors">
+<option selected="" value="qwen-1.5b">Qwen 2.5 1.5B Instruct (Default - Ultra-Low 14ms Latency, 2.1 GB VRAM)</option>
+<option value="qwen-coder-7b">Qwen 2.5 Coder 7B (Recommended for Agent Tasks, 5.8 GB VRAM)</option>
+<option value="llama-3.2-3b">Llama 3.2 3B Instruct (General Conversational Reasoning, 3.4 GB VRAM)</option>
+<option value="deepseek-r1-distill">DeepSeek R1 Distill Qwen 7B (Deep Chain-of-Thought, 6.2 GB VRAM)</option>
+</select>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Quantization: 4-bit AWQ / FP16 Native</span>
+<span>Active Model SHA: 4fbc87...3e</span>
+</div>
+</div>
+<!-- Context Window Slider -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Context Window Size</span>
+<span class="font-label-sm text-label-sm text-primary" id="ctx-display">32,768 Tokens</span>
+</div>
+<input class="w-full accent-primary-container bg-surface-container-lowest rounded h-1 cursor-pointer" max="65536" min="8192" oninput="document.getElementById('ctx-display').textContent = Number(this.value).toLocaleString() + ' Tokens'" step="8192" type="range" value="32768"/>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>8k (Low VRAM)</span>
+<span>32k (Balanced)</span>
+<span>64k (Deep Memory)</span>
+</div>
+</div>
+<!-- GPU Offload Layers -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">GPU Offload Allocation</span>
+<span class="font-label-sm text-label-sm text-tertiary" id="gpu-layers-display">33 / 33 Layers (100% GPU)</span>
+</div>
+<input class="w-full accent-primary-container bg-surface-container-lowest rounded h-1 cursor-pointer" max="33" min="10" oninput="document.getElementById('gpu-layers-display').textContent = this.value + ' / 33 Layers (' + Math.round((this.value/33)*100) + '% GPU)'" type="range" value="33"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero CPU fallback avoids context generation lag during speech tasks.</span>
+</div>
+<!-- Generation Temperature -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Temperature (Creativity)</span>
+<span class="font-label-sm text-label-sm text-primary" id="temp-val">0.70</span>
+</div>
+<input class="w-full accent-primary-container bg-surface-container-lowest rounded h-1 cursor-pointer" max="150" min="0" oninput="document.getElementById('temp-val').textContent = (this.value / 100).toFixed(2)" type="range" value="70"/>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>0.0 (Deterministic)</span>
+<span>0.7 (Empathetic)</span>
+<span>1.5 (Random)</span>
+</div>
+</div>
+<!-- Cloud Fallback API Toggles -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Cloud Fallback Hybrid Route</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">OPTIONAL ROUTE</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span class="font-body-sm text-body-sm text-on-surface">OpenAI / Anthropic Fallback</span>
+<button class="w-12 h-6 rounded-full bg-surface-container-highest p-0.5 flex items-center justify-start transition-all" onclick="toggleSwitch(this)" type="button">
+<span class="w-5 h-5 rounded-full bg-on-surface-variant shadow-sm"></span>
+</button>
+</div>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm px-space-md py-2 rounded-lg focus:outline-none opacity-50 cursor-not-allowed" disabled="" type="password" value="sk-ant-api03-placeholder-key-encrypted"/>
+<span class="material-symbols-outlined absolute right-3 top-2 text-[18px] text-on-surface-variant">lock</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: TELEGRAM BACKEND CONNECTION -->
+<section class="config-section flex flex-col gap-space-md" id="section-telegram">
+<div class="bg-surface-container-low p-space-lg rounded-xl shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">Telegram Server Gateway</span>
+</div>
+<div class="flex items-center gap-2 bg-surface-container-high px-2.5 py-1 rounded">
+<div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div>
+<span class="font-label-sm text-label-sm text-tertiary uppercase">CONNECTED @ROXI_COMPANION_BOT</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Bot Token -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2 md:col-span-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Telegram Bot Auth Token</span>
+<button class="font-label-sm text-label-sm text-primary hover:underline" type="button">Regenerate Secret</button>
+</label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-2.5 rounded-lg pr-24 focus:outline-none focus:bg-surface-container-high transition-colors" id="tg-token" type="password" value="7182938192:AAH9fkl90xQz_kM91_894qkxV"/>
+<div class="absolute right-2 flex items-center gap-1">
+<button class="p-1 text-on-surface-variant hover:text-on-surface" onclick="toggleTokenView()" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-tertiary">VALID</span>
+</div>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Acquired via @BotFather. Authorizes bidirectional remote text and voice dispatch.</span>
+</div>
+<!-- Mode: Webhook vs Polling -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface">Dispatch Protocol</span>
+<div class="grid grid-cols-2 gap-2">
+<button class="py-2.5 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:text-on-surface font-label-md text-label-md flex items-center justify-center gap-2" type="button">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span>Webhook SSL</span>
+</button>
+<button class="py-2.5 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold shadow-[0_0_8px_rgba(0,217,255,0.4)] flex items-center justify-center gap-2" type="button">
+<span class="w-2 h-2 rounded-full bg-surface-container-lowest"></span>
+<span>Long Polling</span>
+</button>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Long Polling recommended for local NAT environments without public dynamic IP.</span>
+</div>
+<!-- Port and Autostart -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<div>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Auto-Start Bridge</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Activate gateway daemon with ROXI</p>
+</div>
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 flex items-center justify-end transition-all shadow-[0_0_8px_rgba(0,217,255,0.4)]" onclick="toggleSwitch(this)" type="button">
+<span class="w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm"></span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-md text-label-md text-on-surface">Local RPC Daemon Port</span>
+<input class="w-24 bg-surface-container-lowest text-center font-label-md text-label-md text-primary py-1.5 rounded focus:outline-none" type="text" value="8081"/>
+</div>
+</div>
+<!-- Whitelisted User IDs -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2 md:col-span-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Allowed Telegram User IDs (Security Whitelist)</span>
+<span class="font-label-sm text-label-sm text-primary">2 IDs Authorized</span>
+</label>
+<div class="flex items-center gap-2 bg-surface-container-lowest p-2 rounded-lg">
+<div class="flex items-center gap-1.5 bg-surface-container-high px-2.5 py-1 rounded font-label-sm text-label-sm text-on-surface">
+<span class="material-symbols-outlined text-[14px] text-tertiary">person</span>
+<span>910284711 (Owner / Root)</span>
+<button class="ml-1 text-on-surface-variant hover:text-error" type="button">×</button>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-high px-2.5 py-1 rounded font-label-sm text-label-sm text-on-surface">
+<span class="material-symbols-outlined text-[14px] text-secondary">person</span>
+<span>582910482 (Mobile Node)</span>
+<button class="ml-1 text-on-surface-variant hover:text-error" type="button">×</button>
+</div>
+<input class="bg-transparent font-label-sm text-label-sm text-on-surface px-2 focus:outline-none flex-1" placeholder="+ Add Telegram ID..." type="text"/>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Incoming commands from unauthorized IDs are dropped and logged to security telemetry.</span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 5: PERMISSIONS & SECURITY -->
+<section class="config-section flex flex-col gap-space-md" id="section-security">
+<div class="bg-surface-container-low p-space-lg rounded-xl shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">admin_panel_settings</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">Agentic Safeguards &amp; Permissions</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded bg-surface-container-high text-error uppercase">STRICT GUARDRAILS</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Terminal Execution Safeguard -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col justify-between gap-3">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Terminal Execution</span>
+<span class="material-symbols-outlined text-[18px] text-amber-400">warning</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Auto-approval for PowerShell and Bash commands.</span>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Always Prompt (Safe)</span>
+<button class="w-12 h-6 rounded-full bg-surface-container-highest p-0.5 flex items-center justify-start transition-all" onclick="toggleSwitch(this)" type="button">
+<span class="w-5 h-5 rounded-full bg-on-surface-variant shadow-sm"></span>
+</button>
+</div>
+</div>
+<!-- File Write Permissions -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col justify-between gap-3">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">File Write Scope</span>
+<span class="material-symbols-outlined text-[18px] text-primary">folder_managed</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Disk access restriction boundaries for autonomous agents.</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="flex-1 py-1.5 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold shadow-[0_0_8px_rgba(0,217,255,0.4)]" type="button">Sandbox Only</button>
+<button class="flex-1 py-1.5 rounded bg-surface-container-lowest text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm" type="button">Full Disk</button>
+</div>
+</div>
+<!-- Browser Control -->
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col justify-between gap-3">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Browser Control</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary">open_in_browser</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Playwright / Chromium automated web manipulation.</span>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-tertiary">Enabled (Headless)</span>
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 flex items-center justify-end transition-all shadow-[0_0_8px_rgba(0,217,255,0.4)]" onclick="toggleSwitch(this)" type="button">
+<span class="w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm"></span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 6: VOICE & AUDIO ENGINES (COLLAPSIBLE / AUXILIARY) -->
+<section class="config-section flex flex-col gap-space-md" id="section-voice">
+<div class="bg-surface-container-low p-space-lg rounded-xl shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">mic</span>
+<span class="font-headline-md text-headline-md text-on-surface font-semibold">Voice Synthesis &amp; Audio Input</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded bg-surface-container-high text-on-surface-variant uppercase">Bark / Piper TTS</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Speech Synthesis Model</span>
+<span class="font-label-sm text-label-sm text-primary">Piper Realtime</span>
+</label>
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-2.5 rounded-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-high">
+<option selected="">Piper TTS - en_US-ryan-high (45ms streaming)</option>
+<option>Bark Neural Voice - v2_multilingual (Rich emotive)</option>
+<option>Kokoro 82M - High Fidelity Emotive</option>
+</select>
+</div>
+<div class="bg-surface-container p-space-md rounded-lg flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Microphone Capture Device</span>
+<span class="font-label-sm text-label-sm text-tertiary">Active 48kHz</span>
+</label>
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-md py-2.5 rounded-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-high">
+<option selected="">Default Audio Endpoint (SteelSeries Sonar Virtual)</option>
+<option>HyperX QuadCast Microphone Direct</option>
+<option>OLED Desktop Display Array</option>
+</select>
+</div>
+</div>
+</div>
+</section>
+<!-- BOTTOM CONTROL CONSOLE / ACTIONS BAR -->
+<div class="sticky bottom-10 z-30 bg-surface-container-lowest/90 backdrop-blur-xl p-space-md rounded-xl shadow-xl flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-error font-label-md text-label-md transition-colors flex items-center gap-2" onclick="resetDefaults()" type="button">
+<span class="material-symbols-outlined text-[18px]">restart_alt</span>
+<span>Reset to Factory Presets</span>
+</button>
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors flex items-center gap-2" onclick="exportConfig()" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Export Config JSON</span>
+</button>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="hidden items-center gap-2 text-tertiary font-label-sm text-label-sm" id="save-status">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>PRESETS COMPILED &amp; COMMITTED</span>
+</div>
+<button class="px-space-lg py-2.5 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold shadow-[0_0_20px_rgba(0,217,255,0.5)] hover:opacity-90 active:scale-95 transition-all flex items-center gap-2" onclick="saveConfiguration()" type="button">
+<span class="material-symbols-outlined text-[18px]">save</span>
+<span>Save &amp; Apply Changes</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    function switchCategory(cat) {
+      document.querySelectorAll('.category-nav-btn').forEach(btn => {
+        btn.classList.remove('bg-surface-container-high', 'text-primary', 'shadow-[0_0_12px_-2px_rgba(0,217,255,0.25)]');
+        btn.classList.add('text-on-surface-variant');
+      });
+
+      const activeBtn = document.getElementById('tab-btn-' + cat);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-surface-container-high', 'text-primary', 'shadow-[0_0_12px_-2px_rgba(0,217,255,0.25)]');
+        activeBtn.classList.remove('text-on-surface-variant');
+      }
+
+      const targetSection = document.getElementById('section-' + cat);
+      if (targetSection) {
+        targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function setEyeGlow(hex, halo) {
+      const left = document.getElementById('left-eye');
+      const right = document.getElementById('right-eye');
+      const code = document.getElementById('active-color-code');
+      
+      left.style.backgroundColor = hex;
+      left.style.boxShadow = `0 0 36px 8px ${halo}`;
+      right.style.backgroundColor = hex;
+      right.style.boxShadow = `0 0 36px 8px ${halo}`;
+      code.textContent = hex.toUpperCase();
+      code.style.color = hex;
+    }
+
+    function updateEyeScale(val) {
+      const viewport = document.getElementById('eye-viewport');
+      const indicator = document.getElementById('scale-indicator');
+      const factor = val / 100;
+      viewport.style.transform = `scale(${factor})`;
+      indicator.textContent = `Scale (${val}%)`;
+    }
+
+    function toggleSwitch(btn) {
+      const isOff = btn.classList.contains('justify-start');
+      if (isOff) {
+        btn.classList.remove('justify-start', 'bg-surface-container-highest');
+        btn.classList.add('justify-end', 'bg-primary-container', 'shadow-[0_0_8px_rgba(0,217,255,0.4)]');
+        const knob = btn.firstElementChild;
+        knob.classList.remove('bg-on-surface-variant');
+        knob.classList.add('bg-surface-container-lowest');
+      } else {
+        btn.classList.remove('justify-end', 'bg-primary-container', 'shadow-[0_0_8px_rgba(0,217,255,0.4)]');
+        btn.classList.add('justify-start', 'bg-surface-container-highest');
+        const knob = btn.firstElementChild;
+        knob.classList.remove('bg-surface-container-lowest');
+        knob.classList.add('bg-on-surface-variant');
+      }
+    }
+
+    function toggleTokenView() {
+      const tokenInput = document.getElementById('tg-token');
+      if (tokenInput.type === 'password') {
+        tokenInput.type = 'text';
+      } else {
+        tokenInput.type = 'password';
+      }
+    }
+
+    function saveConfiguration() {
+      const status = document.getElementById('save-status');
+      status.classList.remove('hidden');
+      status.classList.add('flex');
+
+      setTimeout(() => {
+        status.classList.add('hidden');
+        status.classList.remove('flex');
+      }, 3500);
+    }
+
+    function exportConfig() {
+      const dummyConfig = {
+        system: "ROXI v2.5",
+        personality: "REX",
+        llm: "Qwen 2.5 1.5B Instruct",
+        context_tokens: 32768,
+        eye_color: "#00D9FF",
+        telegram_port: 8081,
+        sandbox_only: true
+      };
+      const blob = new Blob([JSON.stringify(dummyConfig, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'roxi-system-config.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetDefaults() {
+      if (confirm("Reset all neural weights and ocular parameters to factory baseline?")) {
+        setEyeGlow('#00D9FF', 'rgba(0,217,255,0.45)');
+        updateEyeScale(100);
+        alert("Configuration re-initialized to factory spec.");
+      }
+    }
+  </script>
+</div></main></div><footer class="fixed bottom-0 left-0 right-0 z-50 h-8 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-1px_6px_rgba(0,0,0,0.5)] flex items-center justify-between px-space-md"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">VRAM:</span><span class="font-label-sm text-label-sm text-on-surface">4.2 / 12 GB</span><div class="w-12 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary-container w-[35%]"></div></div></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">CPU:</span><span class="font-label-sm text-label-sm text-on-surface">18%</span><div class="w-12 h-1.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary-container w-[18%]"></div></div></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">GPU:</span><span class="font-label-sm text-label-sm text-tertiary">41°C</span></div><div class="flex items-center gap-1.5"><div class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></div><span class="font-label-sm text-label-sm text-on-surface-variant">Local daemon active</span></div></div><div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant">SYNC: LOCAL HOST 127.0.0.1:8080</span><span class="font-label-sm text-label-sm text-primary">ENCRYPTED CORE</span></div></footer></body></html>
