@@ -131,3 +131,9 @@ class Supervisor(Agent):
             "review": rev_res.output,
             "summary": summary,
         }
+
+    def delegate_jarvis(self, request: str, app_context: dict | None = None, route: str | None = None) -> dict:
+        """Delegate directly through ROXI's 5-specialist JarvisOrchestrator."""
+        from app.agents.jarvis import get_jarvis_orchestrator
+        orch = get_jarvis_orchestrator()
+        return orch.execute_request(request, app_context=app_context, route=route)

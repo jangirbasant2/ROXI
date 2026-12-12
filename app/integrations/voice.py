@@ -92,28 +92,50 @@ def extract_first_sentence(text: str) -> tuple[str, str]:
     return text.strip(), ""
 
 
-def get_whisper_model():
+def _can_use_cuda_whisper() -> bool:
+    """Verify both CTranslate2 CUDA device availability and cuBLAS runtime DLL."""
+    try:
+        import ctranslate2
+        if ctranslate2.get_cuda_device_count() <= 0:
+            return False
+    except Exception:
+        return False
+    if os.name == "nt":
+        import ctypes
+        for dll_name in ("cublas64_12.dll", "cublasLt64_12.dll"):
+            try:
+                ctypes.WinDLL(dll_name)
+            except OSError:
+                log.warning("CUDA STT disabled because %s could not be loaded; using CPU int8.", dll_name)
+                return False
+    return True
+
+
+def get_whisper_model(force_cpu: bool = False):
     """Returns singleton WhisperModel instance, avoiding expensive 20s+ re-loads."""
     global _WHISPER_INSTANCE, _WHISPER_MODEL_NAME
     req = stt_model()
     with _WHISPER_LOCK:
-        if _WHISPER_INSTANCE is not None and _WHISPER_MODEL_NAME == req:
+        if not force_cpu and _WHISPER_INSTANCE is not None and _WHISPER_MODEL_NAME == req:
             return _WHISPER_INSTANCE
         try:
             from faster_whisper import WhisperModel
         except Exception:
             raise RuntimeError("Voice input needs: pip install faster-whisper")
-        
-        try:
-            import ctranslate2
-            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
-        except Exception:
-            device = "cpu"
+
+        device = "cpu" if force_cpu else ("cuda" if _can_use_cuda_whisper() else "cpu")
         compute_type = "float16" if device == "cuda" else "int8"
 
         log.info("Loading WhisperModel '%s' on %s (%s)...", req, device, compute_type)
         t0 = time.time()
-        _WHISPER_INSTANCE = WhisperModel(req, device=device, compute_type=compute_type)
+        try:
+            _WHISPER_INSTANCE = WhisperModel(req, device=device, compute_type=compute_type)
+        except Exception as exc:
+            if device == "cuda":
+                log.warning("CUDA WhisperModel load failed (%s); falling back to CPU int8.", exc)
+                _WHISPER_INSTANCE = WhisperModel(req, device="cpu", compute_type="int8")
+            else:
+                raise
         _WHISPER_MODEL_NAME = req
         log.info("WhisperModel '%s' loaded in %.2fs", req, time.time() - t0)
         return _WHISPER_INSTANCE
@@ -126,15 +148,28 @@ def transcribe_file(path: str | Path, language: str | None = None, beam_size: in
     t0 = time.time()
     try:
         model = get_whisper_model()
-        segments, info = model.transcribe(p, language=language, beam_size=beam_size)
-        text = " ".join(s.text.strip() for s in segments).strip()
+        try:
+            segments, info = model.transcribe(p, language=language, beam_size=beam_size)
+            text = " ".join(s.text.strip() for s in segments).strip()
+            if not text and language is not None:
+                # retry with auto-detect if initial language assumption was empty
+                segments, info = model.transcribe(p, beam_size=beam_size)
+                text = " ".join(s.text.strip() for s in segments).strip()
+        except Exception as transcribe_err:
+            err_msg = str(transcribe_err).lower()
+            if any(tok in err_msg for tok in ("cublas", "cuda", "cudnn", "curand")):
+                log.warning("Whisper CUDA inference failed (%s); reloading CPU int8 model.", transcribe_err)
+                model = get_whisper_model(force_cpu=True)
+                segments, info = model.transcribe(p, language=language, beam_size=beam_size)
+                text = " ".join(s.text.strip() for s in segments).strip()
+                if not text and language is not None:
+                    segments, info = model.transcribe(p, beam_size=beam_size)
+                    text = " ".join(s.text.strip() for s in segments).strip()
+            else:
+                raise
         elapsed = time.time() - t0
         log.info("Transcribed (%s, %.1fs audio) chars=%d in %.2fs",
                  info.language, info.duration, len(text), elapsed)
-        if not text and language is not None:
-            # retry with auto-detect if initial language assumption was empty
-            segments, info = model.transcribe(p, beam_size=beam_size)
-            text = " ".join(s.text.strip() for s in segments).strip()
         return text or "[inaudible]"
     except Exception as e:
         log.error("Transcription failed: %s", e)

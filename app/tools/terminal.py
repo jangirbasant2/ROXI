@@ -17,6 +17,11 @@ from app.tools.registry import ToolDefinition
 BLOCKED_SUBSTRINGS = (
     "vssadmin delete", "cipher /w", ":(){:|:&};", "mkfs.",
     "dd if=", "mimikatz", "sekurlsa", "ntdsutil",
+    "rm -rf", "rm -fr", "rd /s", "rmdir /s", "del /f /s", "del /s /q",
+    "format ", "diskpart", "bcdedit", "reg delete",
+    "net user", "net localgroup administrators",
+    "powershell -enc", "invoke-expression", "iex(",
+    "owner_binding.json", "id_rsa", ".env",
 )
 
 MAX_OUTPUT_CHARS = 20_000

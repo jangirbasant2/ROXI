@@ -60,7 +60,7 @@ def resolve_role(user_id: str | int, username: str = "") -> Role:
     bound = _bound_owner_id()
     if bound and uid == bound:
         return Role.OWNER
-    if not bound and username and username.strip().lstrip("@").lower() == owner_username():
+    if not bound and uid and username and username.strip().lstrip("@").lower() == owner_username():
         _bind_owner(uid)  # first sighting: bind numeric ID, enforce it after
         return Role.OWNER
     if uid and uid in _authorized_ids():

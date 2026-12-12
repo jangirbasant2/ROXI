@@ -97,6 +97,15 @@ class Responder:
         except Exception:
             pass
         if owner:
+            try:
+                from app.agents.jarvis import get_jarvis_orchestrator
+                orch = get_jarvis_orchestrator()
+                agent_id, _reason = orch.classify_request(text)
+                if agent_id != "roxi":
+                    prof = orch.get_profile(agent_id)
+                    system += f"\n\n[ACTIVE SPECIALIST: {prof.name} ({prof.role})]\n{prof.system_prompt}"
+            except Exception:
+                pass
             if owner_block():
                 system += "\n\n" + owner_block()
         else:

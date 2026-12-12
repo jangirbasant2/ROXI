@@ -123,11 +123,7 @@ class TelegramListener:
         return "█" * n + "░" * (10 - n)
 
     def _role(self, frm: dict) -> tuple[Role, bool, str]:
-        from app.memory.profile import is_owner
-        owner = is_owner((frm.get("username") or ""))
         role = resolve_role(frm.get("id", ""), frm.get("username") or "")
-        if owner and role != Role.OWNER:
-            role = Role.OWNER
         who = "Basant (owner)" if role == Role.OWNER else (
             frm.get("username") or frm.get("first_name") or "user")
         return role, role == Role.OWNER, str(who)
@@ -612,6 +608,11 @@ class TelegramListener:
             kind = classify_url(urls[0])
             if kind == "pdf":
                 try:
+                    from urllib.parse import urlparse
+                    parsed = urlparse(urls[0])
+                    host = (parsed.hostname or "").lower()
+                    if parsed.scheme not in ("http", "https") or host in ("localhost", "127.0.0.1", "::1") or host.startswith("169.254."):
+                        raise ValueError("Unsafe or local PDF URL rejected.")
                     import requests
                     r = requests.get(urls[0], timeout=60)
                     r.raise_for_status()

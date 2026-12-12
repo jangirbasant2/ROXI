@@ -1,9 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "enables the default permissions",
+  "description": "enables default permissions for ROXI bot overlay and on-demand settings",
   "windows": [
-    "main"
+    "main",
+    "settings",
+    "cursor"
   ],
   "permissions": [
     "core:default"

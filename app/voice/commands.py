@@ -13,7 +13,17 @@ from typing import Any
 from app.browser.actions import click_element, close_session, navigate_to, take_screenshot
 from app.computer.screen import capture_screen
 from app.computer.system import get_hardware_telemetry
-from app.computer.windows import close_window, find_app_path, focus_window, get_active_window, launch_application
+from app.computer.windows import (
+    close_window,
+    find_app_path,
+    focus_window,
+    get_active_window,
+    get_target_non_roxi_window,
+    launch_application,
+    list_user_windows,
+    maximize_window,
+    minimize_window,
+)
 from app.core.config import PROJECT_ROOT
 from app.core.logger import get_logger
 
@@ -55,13 +65,16 @@ class VoiceCommandDispatcher:
 
         # Command trigger patterns
         triggers = [
-            r"^(?:please\s+)?(?:open|launch|start|run)\s+",
-            r"^(?:please\s+)?close\s+(?:this\s+)?(?:tab|window|app)",
-            r"^(?:please\s+)?(?:switch\s+to|focus)\s+",
+            r"^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:open|launch|start|run)\s+",
+            r"\b(?:close|shut|exit)\s+(?:the\s+|this\s+|my\s+)?(?:(?:current|active|front|top|open)\s+)*(?:tab|window|folder|app|application)\b",
+            r"^(?:please\s+|can\s+you\s+)?(?:close|shut)\s+(?:the\s+)?(?:chrome|edge|notepad|explorer|calculator|calc|paint|vscode|vs\s+code|code|terminal|powershell)\b",
+            r"\b(?:minimize|minimise|maximize|maximise|restore)\s+(?:the\s+|this\s+|my\s+)?(?:(?:current|active|front|top|open)\s+)*(?:window|folder|app|application|[a-z0-9._-]+)\b",
+            r"^(?:please\s+)?(?:switch\s+to|focus(?:\s+on)?|bring\s+up)\s+",
+            r"\b(?:list|show|what\s+are)\s+(?:the\s+)?(?:open\s+windows|windows\s+open|active\s+window|current\s+window)\b",
             r"^(?:please\s+)?search\s+(?:for\s+|youtube\s+|google\s+)?",
             r"^(?:please\s+)?go\s+to\s+",
             r"^(?:please\s+)?play\s+(?:the\s+)?(?:first|second|next)?\s*(?:video|song)",
-            r"^(?:please\s+)?take\s+a\s+screenshot",
+            r"\btake\s+(?:a\s+)?screenshot\b",
             r"^(?:please\s+)?find\s+(?:my\s+)?(?:file|report|document|code|notes)",
             r"^open\s+it\b",
             r"^close\s+it\b",
@@ -73,6 +86,15 @@ class VoiceCommandDispatcher:
         
         Returns dict with status, speech_reply, verified, and action_type if matched, or None.
         """
+        from app.security.gateway import get_security_gateway
+        gw = get_security_gateway()
+        if gw.is_emergency_stop_active:
+            return {
+                "action": "blocked",
+                "speech": "Blocked: Emergency stop is active.",
+                "verified": False,
+            }
+
         t = text.lower().strip()
         t = re.sub(r"^(?:hey\s+|ok\s+)?roxi[,.\s]*", "", t).strip()
 
@@ -87,27 +109,87 @@ class VoiceCommandDispatcher:
                 "detail": str(shot_path),
             }
 
-        # 2. Close Tab / Close Window
-        if re.search(r"\bclose\s+(?:this\s+)?tab\b", t):
-            # In browser automation, evaluate tab close or send shortcut
+        # 2. Close Tab / Window / Folder / Specific App (executes directly; NEVER tells user to press Alt+F4)
+        if re.search(r"\bclose\s+(?:the\s+|this\s+)?tab\b", t):
             from app.computer.input import keyboard_hotkey
             keyboard_hotkey("ctrl", "w")
             return {
                 "action": "close_tab",
-                "speech": "Closed.",
+                "tool": "keyboard_hotkey",
+                "speech": "Closed the active tab.",
                 "verified": True,
             }
 
-        if re.search(r"\bclose\s+(?:this\s+)?window\b", t):
-            active = get_active_window()
-            if active and active.get("hwnd"):
-                closed = close_window(active["hwnd"])
+        if re.search(
+            r"\b(?:close|shut|exit)\s+(?:the\s+|this\s+|my\s+)?(?:(?:current|active|front|top|open)\s+)*(?:window|folder|app|application)\b",
+            t,
+        ) or t in ("close it",):
+            prefer_folder = "folder" in t
+            target = get_target_non_roxi_window(prefer_folder=prefer_folder)
+            if target and target.get("hwnd"):
+                title = target.get("title") or target.get("process_name") or ("folder" if prefer_folder else "window")
+                closed = close_window(int(target["hwnd"]))
                 return {
                     "action": "close_window",
-                    "speech": f"Closed {active.get('title', 'window')[:25]}.",
+                    "tool": "window_close",
+                    "target_hwnd": int(target["hwnd"]),
+                    "target_title": title,
+                    "speech": f"Closed '{title[:40]}'." if closed else f"Attempted closing '{title[:40]}', but it is still open.",
                     "verified": closed,
                 }
-            return {"action": "close_window", "speech": "No active window found.", "verified": False}
+            return {
+                "action": "close_window",
+                "tool": "window_close",
+                "speech": "No non-ROXI open folder or window was found to close." if prefer_folder else "No active non-ROXI window was found to close.",
+                "verified": False,
+            }
+
+        close_named = re.search(
+            r"^\s*(?:please\s+|can\s+you\s+)?(?:close|shut)\s+(?:the\s+)?(chrome|edge|notepad|explorer|calculator|calc|paint|vscode|vs\s+code|code|terminal|powershell)\b",
+            t,
+        )
+        if close_named:
+            app_key = APP_ALIASES.get(close_named.group(1).strip(), close_named.group(1).strip())
+            closed = close_window(app_key)
+            return {
+                "action": "close_window",
+                "tool": "window_close",
+                "speech": f"Closed {app_key}." if closed else f"Could not find an open {app_key} window.",
+                "verified": closed,
+            }
+
+        if re.search(r"\b(?:minimize|minimise)\s+(?:the\s+|this\s+|my\s+)?(?:(?:current|active|front|top|open)\s+)*(?:window|folder|app|application)?", t):
+            prefer_folder = "folder" in t
+            target = get_target_non_roxi_window(prefer_folder=prefer_folder)
+            if target and target.get("hwnd"):
+                ok = minimize_window(int(target["hwnd"]))
+                return {"action": "minimize_window", "tool": "window_minimize", "speech": f"Minimized '{target['title'][:40]}'.", "verified": ok}
+            return {"action": "minimize_window", "tool": "window_minimize", "speech": "No window found to minimize.", "verified": False}
+
+        if re.search(r"\b(?:maximize|maximise)\s+(?:the\s+|this\s+|my\s+)?(?:(?:current|active|front|top|open)\s+)*(?:window|folder|app|application)?", t):
+            prefer_folder = "folder" in t
+            target = get_target_non_roxi_window(prefer_folder=prefer_folder)
+            if target and target.get("hwnd"):
+                ok = maximize_window(int(target["hwnd"]))
+                return {"action": "maximize_window", "tool": "window_maximize", "speech": f"Maximized '{target['title'][:40]}'.", "verified": ok}
+            return {"action": "maximize_window", "tool": "window_maximize", "speech": "No window found to maximize.", "verified": False}
+
+        focus_m = re.search(r"^\s*(?:please\s+)?(?:switch\s+to|focus(?:\s+on)?|bring\s+up)\s+(?:the\s+)?(.+)", t)
+        if focus_m:
+            raw_target = focus_m.group(1).strip()
+            ok = focus_window(raw_target)
+            return {
+                "action": "focus_window",
+                "tool": "window_focus",
+                "speech": f"Focused {raw_target}." if ok else f"Could not find open window '{raw_target}'.",
+                "verified": ok,
+            }
+
+        if re.search(r"\b(?:list|show|what\s+are)\s+(?:the\s+)?(?:open\s+windows|windows\s+open)\b", t):
+            wins = list_user_windows()
+            titles = [w["title"] for w in wins[:6]]
+            speech = f"Open windows ({len(wins)}): {', '.join(titles)}." if wins else "No non-ROXI user windows are open."
+            return {"action": "window_list", "tool": "window_list", "speech": speech, "verified": True}
 
         # 3. New Tab
         if re.search(r"\b(?:open\s+(?:a\s+)?new\s+tab|new\s+tab)\b", t):

@@ -22,7 +22,12 @@ from app.tools.registry import ToolDefinition
 
 def _h_inspect_workspace(args: dict[str, Any]) -> str:
     path = args.get("path")
-    inspector = WorkspaceInspector(root_dir=path)
+    if path:
+        from app.tools.files import resolve_safe
+        safe_path = resolve_safe(str(path))
+        inspector = WorkspaceInspector(root_dir=safe_path)
+    else:
+        inspector = WorkspaceInspector()
     res = inspector.full_inspection()
     return json.dumps(res, indent=2)
 

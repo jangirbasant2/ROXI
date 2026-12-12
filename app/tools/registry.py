@@ -61,13 +61,19 @@ class ToolRegistry:
         auto_approve: bool = False,
     ) -> str:
         tool = self.get(name)
+        effective_level = tool.level
+        if name == "terminal_run":
+            from app.security.permissions import classify_terminal_command
+            cmd_lvl = classify_terminal_command(str((args or {}).get("command", "")))
+            if cmd_lvl.value > effective_level.value:
+                effective_level = cmd_lvl
         req = ActionRequest(
             tool=name,
             description=tool.confirm_message or tool.description,
-            level=tool.level,
+            level=effective_level,
             detail=str(args)[:500],
         )
-        log.info("Tool requested: %s args=%s level=%s", name, req.detail, tool.level.name)
+        log.info("Tool requested: %s args=%s level=%s", name, req.detail, effective_level.name)
 
         # Enforce Security Gateway verification
         try:
@@ -78,7 +84,7 @@ class ToolRegistry:
                 return f"DENIED: {reason}"
         except Exception as gw_err:
             log.warning("Security gateway check bypassed: %s", gw_err)
-            if not auto_approve and needs_confirmation(tool.level):
+            if not auto_approve and needs_confirmation(effective_level):
                 approved = False
                 if approver is not None:
                     approved = approver(req)

@@ -28,10 +28,14 @@ export class RoxiAudio {
     this.continuousMonitorTimer = null;
     this.onBargeIn = null;
 
-    // Microphone capture
+    // Microphone capture & Gemini Live duplex streaming
     this.mediaRecorder = null;
     this.recordedChunks = [];
     this.isRecording = false;
+    this.isLivePcmStreaming = false;
+    this._livePcmCleanup = null;
+    this.scheduledPcmSources = [];
+    this.nextPcmPlayTime = 0;
 
     // Visualizer canvas
     this.waveformCanvas = document.getElementById('waveform-canvas');
@@ -128,10 +132,29 @@ export class RoxiAudio {
   }
 
   stopPlayback() {
+    this.flushAudioQueue();
+  }
+
+  /**
+   * Flush all queued & currently playing audio immediately (for instant Gemini Live barge-in).
+   */
+  flushAudioQueue() {
     this.audioChunkQueue = [];
     this.isPlayingChunkQueue = false;
+    this.nextPcmPlayTime = 0;
+    if (Array.isArray(this.scheduledPcmSources)) {
+      for (const src of this.scheduledPcmSources) {
+        try {
+          src.onended = null;
+          src.stop();
+          src.disconnect();
+        } catch (e) {}
+      }
+      this.scheduledPcmSources = [];
+    }
     if (this.currentSource) {
       try {
+        this.currentSource.onended = null;
         this.currentSource.stop();
         this.currentSource.disconnect();
       } catch (e) {
@@ -142,6 +165,58 @@ export class RoxiAudio {
     this.isPlaying = false;
     if (this.face) {
       this.face.setAudioLevels(0, 0, 0, 0);
+    }
+  }
+
+  /**
+   * Schedule a raw 16-bit signed LE mono PCM chunk (Gemini Live output, default 24 kHz) cleanly gapless.
+   */
+  enqueuePcmAudioChunk(base64Pcm, sampleRate = 24000, onIdleCallback = null) {
+    if (!base64Pcm) return;
+    this.ensureAudioContext();
+    try {
+      const bin = window.atob(base64Pcm);
+      const byteLen = bin.length - (bin.length % 2);
+      if (byteLen <= 0) return;
+      const bytes = new Uint8Array(byteLen);
+      for (let i = 0; i < byteLen; i++) bytes[i] = bin.charCodeAt(i);
+
+      const view = new DataView(bytes.buffer);
+      const sampleCount = byteLen / 2;
+      const floatBuf = new Float32Array(sampleCount);
+      for (let i = 0; i < sampleCount; i++) {
+        floatBuf[i] = view.getInt16(i * 2, true) / 32768.0;
+      }
+
+      const rate = Number(sampleRate) || 24000;
+      const audioBuf = this.audioCtx.createBuffer(1, sampleCount, rate);
+      audioBuf.copyToChannel(floatBuf, 0);
+
+      const source = this.audioCtx.createBufferSource();
+      source.buffer = audioBuf;
+      source.connect(this.analyser);
+      this.analyser.connect(this.audioCtx.destination);
+
+      const now = this.audioCtx.currentTime;
+      const startAt = Math.max(now + 0.015, this.nextPcmPlayTime || now + 0.015);
+      this.nextPcmPlayTime = startAt + audioBuf.duration;
+
+      this.scheduledPcmSources.push(source);
+      this.isPlaying = true;
+
+      source.onended = () => {
+        const idx = this.scheduledPcmSources.indexOf(source);
+        if (idx >= 0) this.scheduledPcmSources.splice(idx, 1);
+        if (this.scheduledPcmSources.length === 0) {
+          this.isPlaying = false;
+          this.nextPcmPlayTime = 0;
+          if (onIdleCallback) onIdleCallback();
+        }
+      };
+
+      source.start(startAt);
+    } catch (err) {
+      console.warn('PCM audio chunk playback failed:', err);
     }
   }
 
@@ -305,47 +380,226 @@ export class RoxiAudio {
   }
 
   /**
-   * Capture user voice via microphone
+   * Encode Float32 PCM chunks into a clean 16 kHz mono 16-bit PCM WAV Blob.
+   * Ensures universal compatibility with faster-whisper / PyAV on Windows.
    */
-  async startRecording(onAudioReady) {
+  _encodeWav16k(chunks, inputSampleRate) {
+    let totalLen = 0;
+    for (const c of chunks) totalLen += c.length;
+    const merged = new Float32Array(totalLen);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.length;
+    }
+
+    const targetRate = 16000;
+    let samples = merged;
+    if (inputSampleRate && inputSampleRate !== targetRate && totalLen > 0) {
+      const ratio = inputSampleRate / targetRate;
+      const outLen = Math.max(1, Math.round(totalLen / ratio));
+      const downsampled = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const idx = Math.min(totalLen - 1, Math.floor(i * ratio));
+        downsampled[i] = merged[idx];
+      }
+      samples = downsampled;
+    }
+
+    const dataSize = samples.length * 2;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+    const writeStr = (pos, s) => {
+      for (let i = 0; i < s.length; i++) view.setUint8(pos + i, s.charCodeAt(i));
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM chunk size
+    view.setUint16(20, 1, true);  // PCM format
+    view.setUint16(22, 1, true);  // Mono
+    view.setUint32(24, targetRate, true);
+    view.setUint32(28, targetRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    let p = 44;
+    for (let i = 0; i < samples.length; i++, p += 2) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  /**
+   * Capture user voice via microphone as clean 16 kHz PCM WAV (with explicit error reporting).
+   */
+  async startRecording(onAudioReady, onError) {
     this.ensureAudioContext();
-    if (this.isRecording) return;
+    if (this.isRecording) return true;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const msg = 'Microphone API unavailable in this WebView context.';
+      console.error(msg);
+      if (onError) onError(msg);
+      return false;
+    }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
+          channelCount: 1,
+        },
+      });
       const micSource = this.audioCtx.createMediaStreamSource(stream);
-      micSource.connect(this.analyser); // React to user's voice while listening
+      micSource.connect(this.analyser);
 
-      this.mediaRecorder = new MediaRecorder(stream);
-      this.recordedChunks = [];
+      const pcmChunks = [];
+      const sampleRate = this.audioCtx.sampleRate || 48000;
+      const processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
+      const silentGain = this.audioCtx.createGain();
+      silentGain.gain.value = 0;
 
-      this.mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
-          this.recordedChunks.push(e.data);
-        }
+      processor.onaudioprocess = (ev) => {
+        if (!this.isRecording) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        pcmChunks.push(new Float32Array(input));
       };
 
-      this.mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(this.recordedChunks, { type: 'audio/webm' });
+      micSource.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(this.audioCtx.destination);
+
+      this._activeMicCleanup = () => {
         this.isRecording = false;
-        micSource.disconnect();
-        stream.getTracks().forEach((track) => track.stop());
-
-        if (onAudioReady) {
-          onAudioReady(audioBlob);
-        }
+        try { processor.disconnect(); } catch (e) {}
+        try { silentGain.disconnect(); } catch (e) {}
+        try { micSource.disconnect(); } catch (e) {}
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        const wavBlob = this._encodeWav16k(pcmChunks, sampleRate);
+        if (onAudioReady) onAudioReady(wavBlob);
       };
 
-      this.mediaRecorder.start();
       this.isRecording = true;
+      return true;
     } catch (err) {
       console.error('Microphone access denied or error:', err);
       this.isRecording = false;
+      const msg = err?.name === 'NotAllowedError'
+        ? 'Microphone permission denied. Allow mic access in Windows Settings or WebView2.'
+        : err?.name === 'NotFoundError'
+          ? 'No microphone input device detected.'
+          : `Microphone error: ${err?.message || err}`;
+      if (onError) onError(msg);
+      return false;
+    }
+  }
+
+  /**
+   * Downsample Float32 PCM frame cleanly to raw 16-bit signed LE 16 kHz mono PCM base64.
+   */
+  _float32ToPcm16Base64(input, inputRate, targetRate = 16000) {
+    const srcLen = input.length;
+    if (!srcLen) return '';
+    const ratio = (inputRate && inputRate > targetRate) ? (inputRate / targetRate) : 1.0;
+    const outLen = Math.max(1, Math.floor(srcLen / ratio));
+    const buf = new ArrayBuffer(outLen * 2);
+    const view = new DataView(buf);
+    for (let i = 0; i < outLen; i++) {
+      const idx = Math.min(srcLen - 1, Math.floor(i * ratio));
+      const clamped = Math.max(-1, Math.min(1, input[idx]));
+      view.setInt16(i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    }
+    const u8 = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    return window.btoa(bin);
+  }
+
+  /**
+   * Stream continuous hardware-AEC 16 kHz 16-bit LE mono PCM chunks for Gemini Live API.
+   */
+  async startLivePcmStreaming(onPcmChunk, onError) {
+    this.ensureAudioContext();
+    if (this.isLivePcmStreaming) return true;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const msg = 'Microphone API unavailable in this WebView context.';
+      if (onError) onError(msg);
+      return false;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+          sampleRate: 16000,
+        },
+      });
+      const micSource = this.audioCtx.createMediaStreamSource(stream);
+      micSource.connect(this.analyser);
+
+      const sampleRate = this.audioCtx.sampleRate || 48000;
+      const processor = this.audioCtx.createScriptProcessor(2048, 1, 1);
+      const silentGain = this.audioCtx.createGain();
+      silentGain.gain.value = 0;
+
+      this.isLivePcmStreaming = true;
+      processor.onaudioprocess = (ev) => {
+        if (!this.isLivePcmStreaming) return;
+        const ch = ev.inputBuffer.getChannelData(0);
+        const b64 = this._float32ToPcm16Base64(ch, sampleRate, 16000);
+        if (b64 && onPcmChunk) onPcmChunk(b64, 16000);
+      };
+
+      micSource.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(this.audioCtx.destination);
+
+      this._livePcmCleanup = () => {
+        this.isLivePcmStreaming = false;
+        try { processor.disconnect(); } catch (e) {}
+        try { silentGain.disconnect(); } catch (e) {}
+        try { micSource.disconnect(); } catch (e) {}
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+      };
+      return true;
+    } catch (err) {
+      this.isLivePcmStreaming = false;
+      const msg = err?.name === 'NotAllowedError'
+        ? 'Microphone permission denied. Allow mic access in Windows Settings or WebView2.'
+        : `Microphone error: ${err?.message || err}`;
+      if (onError) onError(msg);
+      return false;
+    }
+  }
+
+  stopLivePcmStreaming() {
+    if (typeof this._livePcmCleanup === 'function') {
+      const fn = this._livePcmCleanup;
+      this._livePcmCleanup = null;
+      fn();
+    } else {
+      this.isLivePcmStreaming = false;
     }
   }
 
   stopRecording() {
-    if (this.mediaRecorder && this.isRecording) {
+    if (this.isRecording && typeof this._activeMicCleanup === 'function') {
+      const finish = this._activeMicCleanup;
+      this._activeMicCleanup = null;
+      finish();
+    } else if (this.mediaRecorder && this.isRecording) {
       this.mediaRecorder.stop();
     }
   }
@@ -386,8 +640,8 @@ export class RoxiAudio {
     const normTreble = (treble / (binCount - midEnd)) * 1.5;
     const volume = total / binCount;
 
-    // Send frequency energy to the 3D Face shader
-    if (this.face) {
+    // Send frequency energy to active visual engine if supported
+    if (this.face && typeof this.face.setAudioLevels === 'function') {
       this.face.setAudioLevels(
         Math.min(1.0, normBass),
         Math.min(1.0, normMid),

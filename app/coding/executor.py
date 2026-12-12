@@ -38,6 +38,17 @@ class CommandExecutor:
 
         is_list = isinstance(command, list)
         cmd_str = " ".join(command) if is_list else command
+        from app.tools.terminal import BLOCKED_SUBSTRINGS
+        low = cmd_str.lower()
+        for pat in BLOCKED_SUBSTRINGS:
+            if pat in low:
+                return {
+                    "exit_code": -1,
+                    "stdout": "",
+                    "stderr": f"BLOCKED: command contains forbidden pattern '{pat}'",
+                    "success": False,
+                    "timed_out": False,
+                }
         log.info("Executing command: %s (cwd=%s)", cmd_str, target_dir)
 
         try:

@@ -12,9 +12,12 @@ from app.core.config import PROJECT_ROOT, settings
 
 _SECRET_PATTERNS = [
     re.compile(r"(?i)(api[_-]?key\s*[:=]\s*)(['\"]?)([^\s'\"]+)(['\"]?)"),
+    re.compile(r"(?i)((?:client_secret|refresh_token|access_token|bot[_-]?token|auth[_-]?token)\s*[:=]\s*)(['\"]?)([^\s'\"]+)(['\"]?)"),
     re.compile(r"(?i)(bearer\s+)([A-Za-z0-9\-._~+/=]+)"),
     re.compile(r"(?i)(password\s*[:=]\s*)(['\"]?)([^\s'\"]+)(['\"]?)"),
-    re.compile(r"(AIza[0-9A-Za-z\-_]{20,})"),
+    re.compile(r"(AIza[0-9A-Za-z\-_]{16,})"),
+    re.compile(r"\b(\d{7,12}:[A-Za-z0-9_-]{30,})\b"),
+    re.compile(r"\b(ya29\.[0-9A-Za-z\-_]{16,}|1//[0-9A-Za-z\-_]{16,})"),
     re.compile(r"(xox[bpas]-[A-Za-z0-9\-]+)"),
 ]
 
@@ -25,18 +28,19 @@ BACKUP_COUNT = 5
 def redact(text: str) -> str:
     redacted = text
     for pat in _SECRET_PATTERNS:
-        redacted = pat.sub(lambda m: m.group(0)[: min(len(m.group(0)), 12)] + "***REDACTED***" if len(m.groups()) == 1 else "".join(
-            g + "***" if i == 2 else g for i, g in enumerate(m.groups())
+        redacted = pat.sub(lambda m: m.group(0)[: min(len(m.group(0)), 6)] + "***REDACTED***" if len(m.groups()) == 1 else "".join(
+            g + "***REDACTED***" if i == 2 else g for i, g in enumerate(m.groups())
         ) if m.groups() else "***REDACTED***", redacted)
-        # Simpler fallback: mask long token-looking strings is handled above.
-    # Extra safety: mask anything explicitly marked
     for secret, label in (
+        (os.getenv("GEMINI_API_KEY", ""), "***GEMINI_KEY***"),
         (getattr(settings, "gemini_api_key", ""), "***GEMINI_KEY***"),
         (os.getenv("TELEGRAM_BOT_TOKEN", ""), "***TELEGRAM_TOKEN***"),
         (os.getenv("TWILIO_AUTH_TOKEN", ""), "***TWILIO_TOKEN***"),
+        (os.getenv("GOOGLE_CLIENT_SECRET", ""), "***GOOGLE_SECRET***"),
     ):
-        if secret and secret in redacted:
-            redacted = redacted.replace(secret, label)
+        clean_sec = (secret or "").strip()
+        if len(clean_sec) >= 6 and clean_sec in redacted:
+            redacted = redacted.replace(clean_sec, label)
     return redacted
 
 
@@ -47,6 +51,12 @@ class RedactingFilter(logging.Filter):
                 record.msg = redact(record.msg)
             if record.args:
                 record.args = tuple(redact(str(a)) if isinstance(a, str) else a for a in record.args) if isinstance(record.args, tuple) else redact(str(record.args))
+            if record.exc_info and not record.exc_text:
+                import traceback
+                record.exc_text = redact("".join(traceback.format_exception(*record.exc_info)))
+                record.exc_info = None
+            elif record.exc_text:
+                record.exc_text = redact(record.exc_text)
         except Exception:
             pass
         return True

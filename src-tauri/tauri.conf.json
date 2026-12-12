@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ROXI",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "identifier": "com.roxi.desktop",
   "build": {
     "frontendDist": "../app/ui/web"
@@ -11,19 +11,24 @@
     "windows": [
       {
         "label": "main",
-        "title": "ROXI Synthetic Intelligence Shell",
-        "width": 1440,
-        "height": 900,
-        "minWidth": 1100,
-        "minHeight": 720,
-        "resizable": true,
+        "title": "ROXI",
+        "width": 108,
+        "height": 96,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
         "fullscreen": false,
         "decorations": false,
-        "shadow": true
+        "transparent": true,
+        "shadow": false,
+        "noRedirectionBitmap": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:*; media-src 'self' data: blob:; img-src 'self' data:"
     }
   },
   "bundle": {

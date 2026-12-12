@@ -28,8 +28,11 @@ from app.computer.windows import (
     close_window,
     focus_window,
     get_active_window,
+    get_target_non_roxi_window,
     launch_application,
     list_open_windows,
+    maximize_window,
+    minimize_window,
 )
 from app.security.permissions import PermissionLevel
 from app.tools.registry import ToolDefinition
@@ -63,26 +66,36 @@ def _h_window_list(args: dict[str, Any]) -> str:
 
 
 def _h_window_active(args: dict[str, Any]) -> str:
-    active = get_active_window()
+    active = get_target_non_roxi_window() or get_active_window()
     if not active:
-        return "No active foreground window detected."
+        return "No active non-ROXI foreground window detected."
     return f"Active Window: [PID {active['pid']}] {active['title']} (HWND: {active['hwnd']})"
 
 
 def _h_window_focus(args: dict[str, Any]) -> str:
-    target = args.get("target")
-    if not target:
-        return "ERROR: target (title substring or hwnd) required"
+    target = args.get("target") or "current"
     success = focus_window(target)
     return f"OK: Focused window '{target}'" if success else f"FAILED: Could not find/focus window '{target}'"
 
 
+def _h_window_minimize(args: dict[str, Any]) -> str:
+    target = args.get("target") or "current"
+    success = minimize_window(target)
+    return f"OK: Minimized window '{target}'" if success else f"FAILED: Could not find/minimize window '{target}'"
+
+
+def _h_window_maximize(args: dict[str, Any]) -> str:
+    target = args.get("target") or "current"
+    success = maximize_window(target)
+    return f"OK: Maximized window '{target}'" if success else f"FAILED: Could not find/maximize window '{target}'"
+
+
 def _h_window_close(args: dict[str, Any]) -> str:
-    target = args.get("target")
-    if not target:
-        return "ERROR: target (title substring or hwnd) required"
+    target = args.get("target") or "current"
+    resolved = get_target_non_roxi_window(prefer_folder=("folder" in str(target).lower())) if str(target).lower() in ("current", "active", "this", "folder", "current folder", "current window") else None
+    label = resolved.get("title") if resolved else str(target)
     success = close_window(target)
-    return f"OK: Closed window '{target}'" if success else f"FAILED: Could not close window '{target}'"
+    return f"OK: Closed window '{label}'" if success else f"FAILED: Could not close window '{target}'"
 
 
 def _h_app_launch(args: dict[str, Any]) -> str:
@@ -154,9 +167,10 @@ def _h_process_list(args: dict[str, Any]) -> str:
 
 
 def _h_process_kill(args: dict[str, Any]) -> str:
+    from app.computer.system import is_protected_roxi_pid
     pid = int(args.get("pid", 0))
-    if pid <= 4:
-        return "REFUSED: Cannot kill critical system process (PID <= 4)"
+    if pid <= 4 or is_protected_roxi_pid(pid):
+        return f"REFUSED: Cannot kill protected ROXI or critical system process (PID {pid})"
     force = bool(args.get("force", False))
     res = terminate_process(pid, force=force)
     return json.dumps(res)
@@ -168,6 +182,21 @@ def _h_apps_installed(args: dict[str, Any]) -> str:
     if filter_query:
         apps = [a for a in apps if filter_query in a["name"].lower()]
     return json.dumps(apps[:50], indent=2)
+
+
+def _h_app_active_context(args: dict[str, Any]) -> str:
+    from app.computer.watcher import get_app_watcher
+    watcher = get_app_watcher()
+    ctx, _ = watcher.poll_once()
+    return json.dumps(ctx, indent=2)
+
+
+def _h_app_focus_target(args: dict[str, Any]) -> str:
+    from app.computer.watcher import get_app_watcher
+    watcher = get_app_watcher()
+    ok = watcher.focus_target_app()
+    ctx = watcher.get_context()
+    return json.dumps({"focused": ok, "target": ctx.get("target")}, indent=2)
 
 
 # ==============================================================================
@@ -213,11 +242,27 @@ COMPUTER_TOOLS = [
     ),
     ToolDefinition(
         name="window_close",
-        description="Gracefully close an application window by title substring or hwnd. Args: target.",
+        description="Gracefully close a non-ROXI desktop window or Explorer folder. Args: target (title substring, hwnd, 'current', or 'folder').",
         level=PermissionLevel.L2_CONSEQUENTIAL,
-        parameters={"target": "str or int"},
+        parameters={"target": "str or int (defaults to 'current')"},
         handler=_h_window_close,
         confirm_message="Close a desktop application window",
+    ),
+    ToolDefinition(
+        name="window_minimize",
+        description="Minimize a non-ROXI desktop window. Args: target (title substring, hwnd, 'current', or 'folder').",
+        level=PermissionLevel.L1_LOW_RISK,
+        parameters={"target": "optional str or int (defaults to 'current')"},
+        handler=_h_window_minimize,
+        confirm_message="Minimize an application window",
+    ),
+    ToolDefinition(
+        name="window_maximize",
+        description="Maximize a non-ROXI desktop window. Args: target (title substring, hwnd, 'current', or 'folder').",
+        level=PermissionLevel.L1_LOW_RISK,
+        parameters={"target": "optional str or int (defaults to 'current')"},
+        handler=_h_window_maximize,
+        confirm_message="Maximize an application window",
     ),
     ToolDefinition(
         name="app_launch",
@@ -303,6 +348,21 @@ COMPUTER_TOOLS = [
         level=PermissionLevel.L0_READ,
         parameters={"filter": "optional str"},
         handler=_h_apps_installed,
+    ),
+    ToolDefinition(
+        name="app_active_context",
+        description="Get active foreground Windows application context (process, title, category, suggested agent).",
+        level=PermissionLevel.L0_READ,
+        parameters={},
+        handler=_h_app_active_context,
+    ),
+    ToolDefinition(
+        name="app_focus_target",
+        description="Restore focus to the last non-ROXI active foreground Windows application before sending input.",
+        level=PermissionLevel.L1_LOW_RISK,
+        parameters={},
+        handler=_h_app_focus_target,
+        confirm_message="Focus active target Windows application",
     ),
 ]
 

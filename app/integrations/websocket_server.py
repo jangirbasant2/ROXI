@@ -1,25 +1,20 @@
-"""Lightweight WebSocket + HTTP server for ROXI multi-personality digital identity and connectivity.
+"""WebSocket + HTTP server for ROXI Jarvis Multi-Agent OS & Floating Bot/Notch.
 
 Provides:
-- GET / → Interactive Multi-Personality Desktop HUD (app/ui/web/index.html)
-- GET /health → backend + AI service status
-- Static asset serving from app/ui/web/ and assets/avatars/
-- Specialized AI companion ecosystem (Rex, Aria, Eva, Victor)
-- Automatic intent-based companion routing and manual selection
-- Avatar appearance modes (Character, Orb, Off)
-- Real-time WS endpoint (/ws) for:
-  * Hardware telemetry broadcasting (CPU, RAM, GPU, VRAM)
-  * Real-time streaming LLM tokens (Thinking-filtered)
-  * Multi-voice synthesis audio transmission (base64 MP3)
-  * Assistant state synchronization (IDLE, LISTENING, THINKING, SPEAKING, EXECUTING, SUCCESS, ERROR)
-  * Tool execution audit events
+- GET /       -> Minimal Floating Bot / Notch Frontend (app/ui/web/index.html)
+- GET /health -> Backend, Jarvis orchestrator, Ollama & active-app health JSON
+- GET /ws     -> Real-time WebSocket stream for:
+    * Jarvis central orchestrator + 5 independent specialists (ATLAS, JARVIS-DEV, ATHENA, NOVA, FRIDAY)
+    * Active Windows application awareness events (roxi:app_context)
+    * Proactive Career Coach randomized startup check-ins (roxi:proactive_checkin)
+    * Streaming LLM tokens & neural TTS audio synthesis
+    * Voice session control, Voice Profile Studio, GPU Resource Manager & Security Gateway
 """
 from __future__ import annotations
 
 import asyncio
 import base64
 import json
-import logging
 import os
 import re
 import subprocess
@@ -27,55 +22,91 @@ import time
 from pathlib import Path
 from typing import Any
 
-from aiohttp import web, WSMsgType
+from aiohttp import WSMsgType, web
 
-from app.core.config import PROJECT_ROOT, settings
-from app.core.logger import get_logger
-from app.models.router import ModelRouter
-from app.personalities import personality_manager
-from app.voice import RealTimeVoiceSession, get_voice_command_dispatcher
-from app.voice.profiles import get_voice_studio
-from app.models.gpu_manager import get_gpu_manager
+from app.agents.jarvis import AGENT_PROFILES, get_jarvis_orchestrator
+from app.agents.proactive import get_proactive_coach
 from app.coding.trainer import get_model_trainer
+from app.computer.watcher import get_app_watcher
+from app.core.autostart import load_bot_settings, save_bot_settings
+from app.core.config import PROJECT_ROOT, get_gemini_api_key, mask_api_key, save_gemini_api_key, settings
+from app.core.logger import get_logger, redact
+from app.integrations.voice import speak_to_mp3
+from app.memory.profile import owner_block
+from app.models.gpu_manager import get_gpu_manager
+from app.models.router import ModelRouter
+from app.voice import (
+    GeminiLiveVoiceSession,
+    LocalContinuousVoiceRunner,
+    RealTimeVoiceSession,
+    get_voice_command_dispatcher,
+)
+from app.voice.profiles import get_voice_studio
 
 log = get_logger("integrations.websocket_server")
 
-# ──────────────────────────────────────────────
-# Configuration
-# ──────────────────────────────────────────────
 
-WEB_HOST = os.getenv("WS_HOST", "127.0.0.1")  # change to "0.0.0.0" for LAN
-WEB_PORT = int(os.getenv("WS_PORT", "8765"))
-# WS auth token — optional in local dev.
+def _enforce_loopback_host(raw_host: str) -> str:
+    clean = (raw_host or "").strip().lower()
+    if clean in ("127.0.0.1", "localhost", "::1"):
+        return clean
+    log.warning("Refusing non-loopback WS_HOST '%s'; binding strictly to 127.0.0.1.", raw_host)
+    return "127.0.0.1"
+
+
+WEB_HOST = _enforce_loopback_host(os.getenv("WS_HOST", "127.0.0.1"))
+WEB_PORT = int(os.getenv("WS_PORT", "18765"))
 WS_AUTH_TOKEN = os.getenv("WS_AUTH_TOKEN", "").strip()
 WEB_DIR = Path(__file__).resolve().parent.parent / "ui" / "web"
-AVATARS_DIR = PROJECT_ROOT / "assets" / "avatars"
 
-# ──────────────────────────────────────────────
-# Shared state
-# ──────────────────────────────────────────────
+ALLOWED_ORIGINS_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "tauri.localhost"})
+ALLOWED_ORIGIN_SCHEMES = frozenset({"http", "https", "tauri", "app"})
+
+
+def is_allowed_origin(origin: str | None) -> bool:
+    """Validate HTTP/WebSocket Origin strictly against local Tauri / localhost origins (anti-CSWSH)."""
+    if origin is None or origin == "":
+        return True  # Non-browser native local clients (still gated by loopback IP check)
+    clean = origin.strip()
+    if clean.lower() == "null":
+        return False
+    from urllib.parse import urlparse
+    parsed = urlparse(clean)
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower()
+    if scheme not in ALLOWED_ORIGIN_SCHEMES:
+        return False
+    return host in ALLOWED_ORIGINS_HOSTS
+
+
+def is_loopback_remote(remote: str | None) -> bool:
+    if not remote:
+        return True  # In-memory aiohttp TestServer
+    r = remote.strip().lower()
+    return r in ("127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost")
 
 ws_connections: set[web.WebSocketResponse] = set()
 ws_lock = asyncio.Lock()
+
 global_router = ModelRouter()
+jarvis_orchestrator = get_jarvis_orchestrator()
+jarvis_orchestrator.router = global_router
+app_watcher = get_app_watcher()
+proactive_coach = get_proactive_coach()
 voice_session = RealTimeVoiceSession(router=global_router)
 voice_command_dispatcher = get_voice_command_dispatcher()
 
 
-# ──────────────────────────────────────────────
-# Telemetry
-# ──────────────────────────────────────────────
-
 def get_system_telemetry() -> dict[str, Any]:
-    """Collects real-time host CPU, RAM, GPU, and VRAM metrics."""
+    """Collect real-time host CPU, RAM, GPU, and VRAM metrics."""
     cpu = 0.0
     ram = 0.0
     try:
         import psutil
         cpu = round(psutil.cpu_percent(interval=None), 1)
         ram = round(psutil.virtual_memory().percent, 1)
-    except Exception as e:
-        log.debug("psutil telemetry unavailable: %s", e)
+    except Exception:
+        pass
 
     gpu = 0
     vram = "N/A"
@@ -85,6 +116,7 @@ def get_system_telemetry() -> dict[str, Any]:
             text=True,
             timeout=1.5,
             stderr=subprocess.DEVNULL,
+            creationflags=0x08000000 if os.name == "nt" else 0,
         ).strip()
         parts = [x.strip() for x in out.split(",")]
         if len(parts) >= 3:
@@ -95,55 +127,21 @@ def get_system_telemetry() -> dict[str, Any]:
     except Exception:
         pass
 
+    prof = jarvis_orchestrator.get_profile()
     return {
         "type": "roxi:system_stats",
         "cpu": cpu,
         "ram": ram,
         "gpu": gpu,
         "vram": vram,
-        "model": settings.ollama_model,
-        "personality": personality_manager.active_id,
-        "avatar_mode": personality_manager.avatar_mode,
-        "routing_mode": personality_manager.routing_mode,
+        "model": global_router._active_local_model or settings.ollama_model,
+        "active_agent": prof.id,
+        "agent_name": prof.name,
         "timestamp": time.time(),
     }
 
 
-async def _telemetry_loop() -> None:
-    """Background task to broadcast telemetry to all connected clients."""
-    while True:
-        try:
-            if ws_connections:
-                stats = get_system_telemetry()
-                _broadcast_to_all(stats)
-        except asyncio.CancelledError:
-            break
-        except Exception as e:
-            log.debug("Telemetry loop error: %s", e)
-        await asyncio.sleep(1.5)
-
-
-# ──────────────────────────────────────────────
-# Helpers
-# ──────────────────────────────────────────────
-
-def _auth_ws(handler):
-    """Decorator that checks auth for WS connections if token configured."""
-    async def wrapped(request: web.Request):
-        token = (
-            request.query.get("token")
-            or (request.headers.get("X-Auth-Token") or "").strip()
-        )
-        if not WS_AUTH_TOKEN:
-            return await handler(request)
-        if token == WS_AUTH_TOKEN:
-            return await handler(request)
-        return web.Response(text="Unauthorized", status=401)
-    return wrapped
-
-
-def _broadcast_to_all(message: str | dict) -> None:
-    """Send a message to all connected WS clients."""
+def _broadcast_to_all(message: str | dict[str, Any]) -> None:
     payload = json.dumps(message) if isinstance(message, dict) else message
     dead: list[web.WebSocketResponse] = []
     for ws in list(ws_connections):
@@ -155,240 +153,140 @@ def _broadcast_to_all(message: str | dict) -> None:
         ws_connections.discard(ws)
 
 
-# ──────────────────────────────────────────────
-# HTTP Endpoints
-# ──────────────────────────────────────────────
+async def _telemetry_loop() -> None:
+    while True:
+        try:
+            if ws_connections:
+                stats = await asyncio.to_thread(get_system_telemetry)
+                _broadcast_to_all(stats)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            log.debug("Telemetry loop error: %s", exc)
+        await asyncio.sleep(2.0)
+
+
+async def _app_watcher_loop() -> None:
+    """Lightweight 1 Hz foreground Windows application watcher."""
+    while True:
+        try:
+            if ws_connections and app_watcher.enabled:
+                ctx, changed = await asyncio.to_thread(app_watcher.poll_once)
+                if changed:
+                    _broadcast_to_all({"type": "roxi:app_context", **ctx})
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            log.debug("App watcher loop error: %s", exc)
+        await asyncio.sleep(1.0)
+
+
+async def _proactive_checkin_loop() -> None:
+    """Randomized startup Career Coach (ATLAS) check-in trigger."""
+    try:
+        delay = proactive_coach.choose_startup_delay()
+        log.info("ATLAS Career Coach startup check-in armed (delay=%.1fs)", delay)
+        await asyncio.sleep(delay)
+
+        # Wait up to 30s for UI WebSocket client to attach
+        for _ in range(15):
+            if ws_connections:
+                break
+            await asyncio.sleep(2.0)
+
+        if not ws_connections:
+            return
+
+        ctx = app_watcher.get_context()
+        checkin = proactive_coach.generate_checkin(active_app=ctx.get("target"))
+        if checkin:
+            _broadcast_to_all({"type": "roxi:proactive_checkin", **checkin})
+            jarvis_orchestrator.add_turn("atlas", "assistant", checkin["message"])
+    except asyncio.CancelledError:
+        pass
+    except Exception as exc:
+        log.debug("Proactive check-in loop error: %s", exc)
+
+
+def _auth_ws(handler):
+    async def wrapped(request: web.Request):
+        origin = request.headers.get("Origin")
+        if not is_loopback_remote(request.remote):
+            log.warning("Rejected non-loopback connection from %s", request.remote)
+            return web.Response(text="Forbidden: loopback only", status=403)
+        if not is_allowed_origin(origin):
+            log.warning("Blocked potential CSWSH connection from disallowed Origin: %s", origin)
+            return web.Response(text="Forbidden: invalid origin", status=403)
+        if not WS_AUTH_TOKEN:
+            return await handler(request)
+        token = request.query.get("token") or (request.headers.get("X-Auth-Token") or "").strip()
+        if token == WS_AUTH_TOKEN:
+            return await handler(request)
+        return web.Response(text="Unauthorized", status=401)
+    return wrapped
+
+
+@web.middleware
+async def _security_middleware(request: web.Request, handler):
+    if not is_loopback_remote(request.remote):
+        return web.Response(text="Forbidden: loopback only", status=403)
+    origin = request.headers.get("Origin")
+    if origin is not None and not is_allowed_origin(origin):
+        log.warning("Rejected request with disallowed Origin '%s' on %s", origin, request.path)
+        return web.Response(text="Forbidden: invalid origin", status=403)
+    return await handler(request)
+
 
 async def _health(request: web.Request) -> web.Response:
-    """GET /health → backend + AI service status."""
     from app.models.ollama_provider import OllamaProvider
 
     ollama = OllamaProvider()
-    ollama_ok = ollama.is_available()
-
+    ollama_ok = await asyncio.to_thread(ollama.is_available)
+    prof = jarvis_orchestrator.get_profile()
     info = {
         "status": "ok",
         "backend": "local-ollama",
-        "model": settings.ollama_model,
+        "architecture": "jarvis-floating-bot",
+        "port": WEB_PORT,
+        "model": global_router._active_local_model or settings.ollama_model,
         "ollama_available": ollama_ok,
         "workspace": str(settings.workspace),
-        "personality": personality_manager.active_id,
-        "avatar_mode": personality_manager.avatar_mode,
+        "active_agent": prof.id,
+        "agents": list(AGENT_PROFILES.keys()),
+        "app_awareness": app_watcher.enabled,
+        "desktop_mode": bool(load_bot_settings().get("desktop_mode", False)),
+        "gemini_configured": bool(get_gemini_api_key()),
         "timestamp": time.time(),
     }
     if not ollama_ok:
         info["note"] = "Ollama not reachable at " + settings.ollama_host
-
     return web.json_response(info)
 
 
 async def _index_handler(request: web.Request) -> web.FileResponse | web.Response:
-    """GET / → Serve the ROXI Multi-Personality Desktop HUD."""
     index_file = WEB_DIR / "index.html"
     if not index_file.is_file():
-        return web.Response(text="ROXI Digital Face UI not found. Expected at app/ui/web/index.html", status=404)
+        return web.Response(text="ROXI Floating Bot UI missing at app/ui/web/index.html", status=404)
     return web.FileResponse(index_file)
 
 
-async def _dashboard_handler(request: web.Request) -> web.FileResponse | web.Response:
-    """GET /dashboard → Serve the ROXI Workstation Dashboard."""
-    f = WEB_DIR / "dashboard.html"
-    return web.FileResponse(f) if f.is_file() else await _index_handler(request)
+def _detect_voice_for_agent(agent_id: str, text: str) -> tuple[str, str, str, str]:
+    prof = jarvis_orchestrator.get_profile(agent_id)
+    has_dev = any("\u0900" <= ch <= "\u097F" for ch in text)
+    voice_name = prof.voice_hi if has_dev else prof.voice_en
+    return voice_name, prof.voice_rate, "+0Hz", "+0%"
 
 
-async def _personality_studio_handler(request: web.Request) -> web.FileResponse | web.Response:
-    """GET /personality-studio → Serve the ROXI Personality Studio."""
-    f = WEB_DIR / "personality-studio.html"
-    return web.FileResponse(f) if f.is_file() else await _index_handler(request)
-
-
-async def _settings_handler(request: web.Request) -> web.FileResponse | web.Response:
-    """GET /settings → Serve the ROXI System Settings."""
-    f = WEB_DIR / "settings.html"
-    return web.FileResponse(f) if f.is_file() else await _index_handler(request)
-
-
-async def _telegram_handler(request: web.Request) -> web.FileResponse | web.Response:
-    """GET /telegram → Serve the ROXI Telegram Server Control."""
-    f = WEB_DIR / "telegram.html"
-    return web.FileResponse(f) if f.is_file() else await _index_handler(request)
-
-
-# ──────────────────────────────────────────────
-# WebSocket Message Processing
-# ──────────────────────────────────────────────
-
-async def _process_user_message(ws: web.WebSocketResponse, user_text: str) -> None:
-    """Process incoming user prompt: route model, stream tokens, and synthesize voice response."""
-    from app.models.base import ChatMessage
-    from app.models.router import ModelRouter
-    from app.memory.profile import owner_block
-
-    user_text = (user_text or "").strip()
-    if not user_text:
-        return
-
-    log.info("WS user prompt: %s (Current: %s, Mode: %s)", user_text[:120], personality_manager.active_id, personality_manager.routing_mode)
-
-    # 1. Automatic Intent-Based Routing (if in auto mode)
-    active_dict, routing_reason, was_switched = personality_manager.auto_route(user_text)
-    if was_switched:
-        log.info("Query auto-routed to %s: %s", personality_manager.active_id, routing_reason)
-        _broadcast_to_all({
-            "type": "roxi:personality_changed",
-            "active": active_dict,
-            "routing_reason": routing_reason,
-            "auto_routed": True,
-        })
-
-    # 2. State: THINKING
-    await ws.send_str(json.dumps({
-        "type": "roxi:state",
-        "state": "thinking",
-        "personality": personality_manager.active_id,
-        "routing_reason": routing_reason,
-    }))
-
-    # 2. Check for image generation intent
-    img_match = re.search(
-        r"^\s*(?:generate|create|draw|make)\s+(?:an?\s+)?image\s+(?:of\s+)?(.+)",
-        user_text,
-        re.IGNORECASE,
-    )
-    if img_match:
-        prompt = img_match.group(1).strip()
-        await ws.send_str(json.dumps({"type": "roxi:state", "state": "executing"}))
-        await ws.send_str(json.dumps({
-            "type": "roxi:tool_event",
-            "tool": "image_generate",
-            "status": "RUNNING",
-            "detail": f"Prompt: {prompt[:80]}",
-        }))
-        try:
-            from app.media.imagegen import generate_image
-            # Run in worker thread to prevent blocking event loop
-            img_path = await asyncio.to_thread(generate_image, prompt)
-            reply = f"I've generated your image and saved it locally to:\n`{img_path}`"
-            await ws.send_str(json.dumps({
-                "type": "roxi:tool_event",
-                "tool": "image_generate",
-                "status": "SUCCESS",
-                "detail": f"Saved {img_path.name}",
-            }))
-            await ws.send_str(json.dumps({
-                "type": "roxi:response",
-                "text": reply,
-                "model": "pollinations-flux",
-                "provider": "cloud",
-            }))
-            await ws.send_str(json.dumps({"type": "roxi:state", "state": "success"}))
-            # Synthesize short voice confirmation
-            await _synthesize_and_send_voice(ws, f"I have generated your image for {prompt[:60]}.")
-            return
-        except Exception as img_err:
-            log.error("Image generation failed in WS: %s", img_err)
-            await ws.send_str(json.dumps({
-                "type": "roxi:tool_event",
-                "tool": "image_generate",
-                "status": "ERROR",
-                "detail": str(img_err),
-            }))
-            await ws.send_str(json.dumps({"type": "error", "message": f"Image generation failed: {img_err}"}))
-            await ws.send_str(json.dumps({"type": "roxi:state", "state": "error"}))
-            return
-
-    # Check for direct computer control commands first
-    if voice_command_dispatcher.is_computer_command(user_text):
-        await ws.send_str(json.dumps({"type": "roxi:state", "state": "executing"}))
-        cmd_res = await asyncio.to_thread(voice_command_dispatcher.execute_voice_command, user_text)
-        if cmd_res:
-            reply_text = cmd_res.get("speech", "Done.")
-            await ws.send_str(json.dumps({
-                "type": "roxi:response",
-                "text": reply_text,
-                "model": "command_engine",
-                "provider": "local",
-                "verified": cmd_res.get("verified", False),
-            }))
-            await _synthesize_and_send_voice(ws, reply_text)
-            await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
-            return
-
-    # 3. Model routing and response streaming with Personality System Prompt Injection
-    router = global_router
-    mode = router.detect_mode(user_text)
-    mode_instruction = router.get_mode_instruction(user_text)
-    chosen_model = router.select_local_model(user_text)
-
-    # Dynamic system prompt based on active personality and rebel mode
-    pers_prompt = personality_manager.get_system_prompt()
-    owner_info = owner_block()
-    system_instruction = f"{pers_prompt}\n\n{owner_info}\n\n{mode_instruction}".strip()
-
-    recent_history = personality_manager.get_transcript(limit=10)
-    transcript = [ChatMessage(role="system", content=system_instruction)]
-    for m in recent_history:
-        transcript.append(ChatMessage(role=m["role"], content=m["content"]))
-    transcript.append(ChatMessage(role="user", content=user_text))
-
-    full_text = ""
-    provider_name = "ollama"
-
-    try:
-        def _get_stream():
-            return list(router.stream_chat(transcript, user_text=user_text))
-
-        # Stream tokens with low latency
-        chunks = await asyncio.to_thread(_get_stream)
-        for chunk in chunks:
-            if chunk:
-                await ws.send_str(json.dumps({"type": "roxi:token", "text": chunk}))
-                full_text += chunk
-                await asyncio.sleep(0.01)  # allow UI frame render
-
-        if not full_text.strip():
-            # Fallback to direct chat if stream yielded empty
-            res = await asyncio.to_thread(router.chat, transcript, user_text=user_text)
-            full_text = res.text
-            chosen_model = getattr(res, "model", chosen_model)
-            provider_name = getattr(res, "provider", provider_name)
-
-        # Store in companion's isolated conversation memory
-        personality_manager.add_transcript_message(personality_manager.active_id, "user", user_text)
-        personality_manager.add_transcript_message(personality_manager.active_id, "assistant", full_text)
-
-        await ws.send_str(json.dumps({
-            "type": "roxi:response",
-            "text": full_text,
-            "model": chosen_model,
-            "provider": provider_name,
-            "personality": personality_manager.active_id,
-            "routing_reason": routing_reason,
-        }))
-    except Exception as e:
-        log.error("Error processing chat in WS: %s", e, exc_info=True)
-        await ws.send_str(json.dumps({"type": "error", "message": str(e)}))
-        await ws.send_str(json.dumps({"type": "roxi:state", "state": "error"}))
-        return
-
-    # 4. Voice Response Synthesis (TTS with personality prosody)
-    if full_text.strip():
-        await _synthesize_and_send_voice(ws, full_text)
-
-
-async def _synthesize_and_send_voice(ws: web.WebSocketResponse, text: str) -> None:
-    """Synthesize text into high-bitrate MP3 using active personality voice parameters."""
-    from app.integrations.voice import speak_to_mp3
-
-    await ws.send_str(json.dumps({"type": "roxi:state", "state": "speaking"}))
+async def _synthesize_and_send_voice(ws: web.WebSocketResponse, text: str, agent_id: str = "roxi") -> None:
+    if not ws.closed:
+        await ws.send_str(json.dumps({"type": "roxi:state", "state": "speaking"}))
     media_dir = PROJECT_ROOT / "data" / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
     out_mp3 = media_dir / f"ws_reply_{int(time.time() * 1000)}.mp3"
 
     try:
-        spoken_sample = text[:350] if len(text) > 350 else text
-        voice_name, rate, pitch, volume = personality_manager.get_voice_params(spoken_sample)
-
+        spoken_sample = text[:320] if len(text) > 320 else text
+        voice_name, rate, pitch, volume = _detect_voice_for_agent(agent_id, spoken_sample)
         await asyncio.to_thread(
             speak_to_mp3,
             spoken_sample,
@@ -398,497 +296,675 @@ async def _synthesize_and_send_voice(ws: web.WebSocketResponse, text: str) -> No
             pitch=pitch,
             volume=volume,
         )
-
-        if out_mp3.is_file() and out_mp3.stat().st_size > 0:
+        if not ws.closed and out_mp3.is_file() and out_mp3.stat().st_size > 0:
             b64_audio = base64.b64encode(out_mp3.read_bytes()).decode("ascii")
             await ws.send_str(json.dumps({
                 "type": "roxi:audio",
                 "audio_base64": b64_audio,
-                "personality": personality_manager.active_id,
+                "agent_id": agent_id,
             }))
-        else:
+        elif not ws.closed:
             await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
-    except Exception as e:
-        log.warning("Voice synthesis in WS failed: %s", e)
-        await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
+    except Exception as exc:
+        log.debug("Voice synthesis skipped/failed in WS: %s", exc)
+        if not ws.closed:
+            await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
     finally:
         out_mp3.unlink(missing_ok=True)
 
 
+async def _process_user_message(ws: web.WebSocketResponse, user_text: str) -> None:
+    user_text = (user_text or "").strip()
+    if not user_text:
+        return
+
+    bot_settings = load_bot_settings()
+    desktop_mode = bool(bot_settings.get("desktop_mode", False))
+    app_ctx = app_watcher.get_context() if (app_watcher.enabled or desktop_mode) else {}
+    target_ctx = app_ctx.get("target", {}) if isinstance(app_ctx, dict) else {}
+
+    # 1. Determine delegation plan up front so the floating bot animates & shifts color immediately
+    plan = jarvis_orchestrator.plan_delegation(user_text, app_context=target_ctx)
+    lead_agent_id, _, reason = plan[0]
+    lead_profile = jarvis_orchestrator.get_profile(lead_agent_id)
+    delegated = lead_agent_id != "roxi" or len(plan) > 1
+
+    await ws.send_str(json.dumps({
+        "type": "roxi:agent_changed",
+        "agent": lead_profile.to_public_dict(),
+        "delegated": delegated,
+        "reason": reason,
+    }))
+    await ws.send_str(json.dumps({"type": "roxi:state", "state": "delegating" if delegated else "thinking"}))
+
+    # 2. Check direct Voice / Desktop Command Dispatcher for instant FRIDAY execution
+    if voice_command_dispatcher.is_computer_command(user_text):
+        friday_prof = jarvis_orchestrator.get_profile("friday")
+        await ws.send_str(json.dumps({
+            "type": "roxi:agent_changed",
+            "agent": friday_prof.to_public_dict(),
+            "delegated": True,
+            "reason": "Direct Windows/Browser Command",
+        }))
+        await ws.send_str(json.dumps({"type": "roxi:state", "state": "executing"}))
+
+        # Restore target window focus when sending keyboard tab shortcuts
+        if any(k in user_text.lower() for k in ("this tab", "new tab")):
+            await asyncio.to_thread(app_watcher.focus_target_app)
+
+        cmd_res = await asyncio.to_thread(voice_command_dispatcher.execute_voice_command, user_text)
+        if cmd_res:
+            reply_text = cmd_res.get("speech", "Done.")
+            await ws.send_str(json.dumps({
+                "type": "roxi:response",
+                "text": reply_text,
+                "agent_id": "friday",
+                "agent_name": "FRIDAY",
+                "model": "command_engine",
+                "provider": "local",
+                "verified": cmd_res.get("verified", False),
+            }))
+            await _synthesize_and_send_voice(ws, reply_text, agent_id="friday")
+            return
+
+    # 3. Direct image generation shortcut (NOVA)
+    img_match = re.search(
+        r"^\s*(?:generate|create|draw|make)\s+(?:an?\s+)?image\s+(?:of\s+)?(.+)",
+        user_text,
+        re.IGNORECASE,
+    )
+    if img_match:
+        nova_prof = jarvis_orchestrator.get_profile("nova")
+        await ws.send_str(json.dumps({
+            "type": "roxi:agent_changed",
+            "agent": nova_prof.to_public_dict(),
+            "delegated": True,
+            "reason": "Visual Image Creation",
+        }))
+        await ws.send_str(json.dumps({"type": "roxi:state", "state": "executing"}))
+        prompt = img_match.group(1).strip()
+        try:
+            from app.media.imagegen import generate_image
+            img_path = await asyncio.to_thread(generate_image, prompt)
+            reply = f"Image created for `{prompt[:50]}`:\n`{img_path}`"
+            await ws.send_str(json.dumps({
+                "type": "roxi:response",
+                "text": reply,
+                "agent_id": "nova",
+                "agent_name": "NOVA",
+                "model": "imagegen",
+                "provider": "local",
+            }))
+            await _synthesize_and_send_voice(ws, f"Generated your image for {prompt[:50]}.", agent_id="nova")
+            return
+        except Exception as img_err:
+            await ws.send_str(json.dumps({"type": "error", "message": f"Image generation failed: {img_err}"}))
+            await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
+            return
+
+    # 4. Execute through Jarvis Orchestrator (single or multi-agent)
+    try:
+        if len(plan) == 1 and not jarvis_orchestrator._is_video_request(user_text) and lead_agent_id != "friday":
+            # Stream single-agent tokens directly for lowest latency
+            prof = jarvis_orchestrator.get_profile(lead_agent_id)
+            model_name = global_router.select_local_model(user_text, task=prof.model_task)
+            msgs = jarvis_orchestrator.build_messages_for_agent(lead_agent_id, user_text, app_context=target_ctx)
+
+            def _collect_stream():
+                return list(global_router.stream_chat(msgs, user_text=user_text, task=prof.model_task, model=model_name))
+
+            chunks = await asyncio.to_thread(_collect_stream)
+            stream_id = f"chat_{int(time.time() * 1000)}"
+            full_text = ""
+            for chunk in chunks:
+                if chunk:
+                    await ws.send_str(json.dumps({
+                        "type": "roxi:token",
+                        "stream_id": stream_id,
+                        "agent_name": prof.name,
+                        "text": chunk,
+                    }))
+                    full_text += chunk
+                    await asyncio.sleep(0.008)
+
+            if not full_text.strip():
+                res = await asyncio.to_thread(global_router.chat, msgs, user_text=user_text, task=prof.model_task, model=model_name)
+                full_text = res.text
+
+            jarvis_orchestrator.add_turn(lead_agent_id, "user", user_text)
+            jarvis_orchestrator.add_turn(lead_agent_id, "assistant", full_text)
+
+            await ws.send_str(json.dumps({
+                "type": "roxi:response",
+                "stream_id": stream_id,
+                "text": full_text,
+                "agent_id": prof.id,
+                "agent_name": prof.name,
+                "model": model_name,
+                "provider": "ollama",
+                "reason": reason,
+            }))
+            await _synthesize_and_send_voice(ws, full_text, agent_id=prof.id)
+        else:
+            # Compound multi-agent or local NOVA video generation
+            await ws.send_str(json.dumps({"type": "roxi:state", "state": "executing"}))
+            orch_res = await asyncio.to_thread(
+                jarvis_orchestrator.execute_request,
+                user_text,
+                app_context=target_ctx,
+            )
+            final_id = orch_res["agent_id"]
+            final_prof = jarvis_orchestrator.get_profile(final_id)
+            await ws.send_str(json.dumps({
+                "type": "roxi:agent_changed",
+                "agent": final_prof.to_public_dict(),
+                "delegated": True,
+                "reason": orch_res.get("reason", ""),
+            }))
+            await ws.send_str(json.dumps({
+                "type": "roxi:response",
+                "text": orch_res["text"],
+                "agent_id": final_id,
+                "agent_name": orch_res["agent_name"],
+                "model": orch_res["model"],
+                "provider": orch_res["provider"],
+                "video": orch_res.get("video"),
+            }))
+            await _synthesize_and_send_voice(ws, orch_res["text"], agent_id=final_id)
+
+    except Exception as exc:
+        log.error("Jarvis WS error: %s", exc, exc_info=True)
+        await ws.send_str(json.dumps({"type": "error", "message": str(exc)}))
+        await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
+
+
+def _enriched_bot_settings() -> dict[str, Any]:
+    cfg = dict(load_bot_settings())
+    key = get_gemini_api_key()
+    cfg["gemini_configured"] = bool(key)
+    cfg["gemini_key_masked"] = mask_api_key(key)
+    return cfg
+
+
 async def _ws_handler(request: web.Request) -> web.WebSocketResponse:
-    """Handle a single WS connection with real-time bidirectional communication."""
     ws = web.WebSocketResponse()
     await ws.prepare(request)
 
     async with ws_lock:
         ws_connections.add(ws)
 
-    log.info("WS client connected. Total connections: %d", len(ws_connections))
-
-    # Send initial status & personality catalog
-    try:
-        await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
-        await ws.send_str(json.dumps({
-            "type": "roxi:personality_init",
-            "personalities": personality_manager.list_personalities(),
-            "active": personality_manager.get_active_personality(),
-            "routing_mode": personality_manager.routing_mode,
-        }))
-        # Security & Autonomous Task initial state
+    async def _send_to_ws(d: dict[str, Any]):
         try:
-            from app.security.gateway import get_security_gateway
-            from app.tasks.store import get_task_store
-            gw = get_security_gateway()
-            t_store = get_task_store()
-            await ws.send_str(json.dumps({
-                "type": "roxi:security_state",
-                "emergency_stop": gw.is_emergency_stop_active,
-            }))
-            await ws.send_str(json.dumps({
-                "type": "roxi:tasks_init",
-                "tasks": [t.to_dict() for t in t_store.list_all()[:15]],
-            }))
-        except Exception as init_sec_err:
-            log.debug("Initial security/task state send failed: %s", init_sec_err)
+            if not ws.closed:
+                await ws.send_str(json.dumps(d))
+        except Exception:
+            pass
 
+    live_factory = request.app.get(GEMINI_LIVE_FACTORY_KEY) or request.app.get("gemini_live_factory")
+    live_session = GeminiLiveVoiceSession(
+        client_factory=live_factory,
+        orchestrator=jarvis_orchestrator,
+    )
+    local_duplex = LocalContinuousVoiceRunner(
+        voice_session=RealTimeVoiceSession(router=global_router),
+        silence_threshold_ms=600,
+    )
+
+    # Initial state push
+    try:
+        bot_cfg = _enriched_bot_settings()
+        active_prof = jarvis_orchestrator.get_profile()
+        await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
+        await ws.send_str(json.dumps({"type": "roxi:bot_settings", "settings": bot_cfg}))
+        await ws.send_str(json.dumps({
+            "type": "roxi:agent_changed",
+            "agent": active_prof.to_public_dict(),
+            "delegated": False,
+            "reason": "Initialized",
+        }))
+        await ws.send_str(json.dumps({"type": "roxi:intelligence_mode", "mode": global_router.intelligence_mode}))
+        await ws.send_str(json.dumps({
+            "type": "roxi:desktop_mode",
+            "enabled": bool(bot_cfg.get("desktop_mode", False)),
+            "app_context": app_watcher.get_context() if (app_watcher.enabled or bot_cfg.get("desktop_mode")) else {},
+        }))
+        if app_watcher.enabled:
+            await ws.send_str(json.dumps({"type": "roxi:app_context", **app_watcher.get_context()}))
+
+        from app.security.gateway import get_security_gateway
+        gw = get_security_gateway()
+        await ws.send_str(json.dumps({"type": "roxi:security_state", "emergency_stop": gw.is_emergency_stop_active}))
         await ws.send_str(json.dumps(get_system_telemetry()))
-        await ws.send_str(json.dumps({
-            "type": "roxi:intelligence_mode",
-            "mode": global_router.intelligence_mode,
-        }))
-        await ws.send_str(json.dumps({
-            "type": "roxi:voice_session_status",
-            "active": voice_session.active,
-            "state": voice_session.state,
-        }))
-        studio = get_voice_studio()
-        await ws.send_str(json.dumps({
-            "type": "roxi:voice_profiles",
-            "profiles": studio.list_voice_profiles(),
-            "active_profile": studio.get_active_profile(),
-        }))
     except Exception:
         pass
 
+    bg_tasks: set[asyncio.Task[Any]] = set()
+
+    def _spawn(coro: Any) -> asyncio.Task[Any]:
+        t = asyncio.create_task(coro)
+        bg_tasks.add(t)
+        t.add_done_callback(bg_tasks.discard)
+        return t
+
     try:
         async for msg in ws:
-            if msg.type == WSMsgType.TEXT:
-                raw = msg.data.strip()
-                if not raw:
-                    continue
-
+            if msg.type != WSMsgType.TEXT:
+                continue
+            raw = msg.data.strip()
+            if not raw:
+                continue
+            try:
+                payload = json.loads(raw)
+            except Exception:
                 payload = None
-                try:
-                    payload = json.loads(raw)
-                except Exception:
-                    payload = None
 
-                if isinstance(payload, dict):
-                    msg_type = payload.get("type", "")
+            if not isinstance(payload, dict):
+                _spawn(_process_user_message(ws, raw))
+                continue
 
-                    if msg_type == "chat:message":
-                        user_text = payload.get("text", "")
-                        await _process_user_message(ws, user_text)
+            msg_type = payload.get("type", "")
 
-                    elif msg_type in ("chat:voice", "voice:audio_stream"):
-                        # Voice recording from browser mic or stream chunk
-                        b64_audio = payload.get("audio_base64", "")
-                        if b64_audio:
-                            try:
-                                raw_bytes = base64.b64decode(b64_audio)
+            if msg_type == "chat:message":
+                _spawn(_process_user_message(ws, payload.get("text", "")))
 
-                                async def _send_to_ws(d: dict[str, Any]):
-                                    try:
+            elif msg_type in ("chat:voice", "voice:audio_stream"):
+                b64_audio = payload.get("audio_base64", "")
+                if b64_audio:
+                    async def _run_voice(encoded: str = b64_audio):
+                        try:
+                            raw_bytes = base64.b64decode(encoded)
+
+                            async def _send_to_ws(d: dict[str, Any]):
+                                try:
+                                    if not ws.closed:
                                         await ws.send_str(json.dumps(d))
-                                    except Exception:
-                                        pass
+                                except Exception:
+                                    pass
 
-                                pid = personality_manager.active_id
-                                vcfg = personality_manager._voices.get(pid, {})
-                                voice_tuple = (
-                                    vcfg.get("voice_en", "en-US-ChristopherNeural"),
-                                    vcfg.get("rate", "+0%"),
-                                    vcfg.get("pitch", "+0Hz"),
-                                    vcfg.get("volume", "+0%"),
-                                )
-                                pers_prompt = personality_manager.get_system_prompt()
-                                owner_info = owner_block()
-                                system_instruction = f"{pers_prompt}\n\n{owner_info}".strip()
-
-                                await voice_session.process_voice_audio(
-                                    raw_bytes,
-                                    send_fn=_send_to_ws,
-                                    system_instruction=system_instruction,
-                                    voice_params=voice_tuple,
-                                )
-                            except Exception as v_err:
-                                log.error("Voice processing error: %s", v_err)
-                                await ws.send_str(json.dumps({"type": "error", "message": f"Voice processing failed: {v_err}"}))
+                            active_prof = jarvis_orchestrator.get_profile()
+                            voice_tuple = (active_prof.voice_en, active_prof.voice_rate, "+0Hz", "+0%")
+                            sys_inst = f"{active_prof.system_prompt}\n\n{owner_block()}".strip()
+                            await voice_session.process_voice_audio(
+                                raw_bytes,
+                                send_fn=_send_to_ws,
+                                system_instruction=sys_inst,
+                                voice_params=voice_tuple,
+                            )
+                        except Exception as v_err:
+                            if not ws.closed:
+                                await ws.send_str(json.dumps({"type": "error", "message": f"Voice error: {v_err}"}))
                                 await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
 
-                    # Live Voice Session & Conversational Mode Controls
-                    elif msg_type == "voice:start_session":
-                        voice_session.start_session()
-                        _broadcast_to_all({
-                            "type": "roxi:voice_session_status",
-                            "active": voice_session.active,
-                            "state": voice_session.state,
-                            "mode": global_router.intelligence_mode,
-                        })
+                    _spawn(_run_voice())
 
-                    elif msg_type == "voice:end_session":
-                        voice_session.end_session()
-                        _broadcast_to_all({
-                            "type": "roxi:voice_session_status",
-                            "active": voice_session.active,
-                            "state": voice_session.state,
-                            "mode": global_router.intelligence_mode,
-                        })
+            elif msg_type == "agent:set":
+                aid = payload.get("agent_id", "roxi")
+                auto_route = payload.get("auto_route")
+                try:
+                    prof = jarvis_orchestrator.set_active_agent(aid, auto_route=auto_route)
+                    _broadcast_to_all({
+                        "type": "roxi:agent_changed",
+                        "agent": prof.to_public_dict(),
+                        "delegated": False,
+                        "reason": "Manual Selection" if aid != "roxi" else "Auto Jarvis Mode",
+                    })
+                except Exception as err:
+                    await ws.send_str(json.dumps({"type": "error", "message": str(err)}))
 
-                    elif msg_type == "voice:interrupt":
-                        res = voice_session.interrupt()
-                        _broadcast_to_all({
-                            "type": "roxi:voice_state",
-                            "state": "interrupted",
-                            "latency_ms": res.get("latency_ms", 0),
-                        })
+            elif msg_type == "agents:list":
+                await ws.send_str(json.dumps({"type": "roxi:agents_list", "agents": jarvis_orchestrator.list_agents()}))
 
-                    elif msg_type == "voice:set_mode":
-                        mode = payload.get("mode", "fast")
-                        global_router.set_intelligence_mode(mode)
-                        voice_session.router.set_intelligence_mode(mode)
-                        _broadcast_to_all({
-                            "type": "roxi:intelligence_mode",
-                            "mode": global_router.intelligence_mode,
-                        })
+            elif msg_type == "bot:get_settings":
+                await ws.send_str(json.dumps({"type": "roxi:bot_settings", "settings": _enriched_bot_settings()}))
 
-                    # Voice Profile Studio Events
-                    elif msg_type == "voice_profile:list":
-                        studio = get_voice_studio()
-                        await ws.send_str(json.dumps({
-                            "type": "roxi:voice_profiles",
-                            "profiles": studio.list_voice_profiles(),
-                            "active_profile": studio.get_active_profile(),
-                        }))
+            elif msg_type == "bot:set_gemini_key":
+                res = save_gemini_api_key(str(payload.get("api_key", "")))
+                _broadcast_to_all({"type": "roxi:gemini_status", **res})
+                _broadcast_to_all({"type": "roxi:bot_settings", "settings": _enriched_bot_settings()})
 
-                    elif msg_type == "voice_profile:create":
-                        name = payload.get("name", "Custom Voice")
-                        desc = payload.get("description", "")
-                        wav_b64 = payload.get("wav_base64", "")
-                        fallback = payload.get("fallback_voice", "en-IN-NeerjaNeural")
+            elif msg_type == "bot:save_settings":
+                patch = payload.get("settings") or {}
+                updated = save_bot_settings(patch)
+                if "app_awareness" in updated:
+                    app_watcher.set_enabled(bool(updated["app_awareness"]))
+                if "proactive_career" in updated:
+                    proactive_coach.set_enabled(bool(updated["proactive_career"]))
+                if "intel_mode" in updated:
+                    global_router.set_intelligence_mode(updated["intel_mode"])
+                if "active_agent" in updated and updated["active_agent"] in AGENT_PROFILES:
+                    jarvis_orchestrator.set_active_agent(updated["active_agent"])
+                if "local_trust_mode" in updated:
+                    from app.security.gateway import get_security_gateway
+                    get_security_gateway().set_local_trust_mode(bool(updated["local_trust_mode"]))
 
-                        if wav_b64:
-                            try:
-                                wav_bytes = base64.b64decode(wav_b64)
-                                studio = get_voice_studio()
-                                new_prof = studio.create_voice_profile(
-                                    name=name,
-                                    wav_bytes=wav_bytes,
-                                    description=desc,
-                                    fallback_voice=fallback,
-                                )
-                                _broadcast_to_all({
-                                    "type": "roxi:voice_profile_created",
-                                    "profile": new_prof,
-                                    "profiles": studio.list_voice_profiles(),
-                                })
-                            except Exception as c_err:
-                                await ws.send_str(json.dumps({"type": "error", "message": f"Profile creation failed: {c_err}"}))
+                _broadcast_to_all({"type": "roxi:bot_settings", "settings": _enriched_bot_settings()})
 
-                    elif msg_type == "voice_profile:set_active":
-                        pid = payload.get("profile_id", "default_neural")
-                        studio = get_voice_studio()
-                        res = studio.set_active_profile(pid)
-                        _broadcast_to_all({
-                            "type": "roxi:active_voice_profile_changed",
-                            "active_profile_id": res.get("active_profile_id"),
-                            "active_profile": studio.get_active_profile(),
-                            "profiles": studio.list_voice_profiles(),
-                        })
-
-                    # GPU Resource Manager & Training Studio Events
-                    elif msg_type == "gpu:telemetry":
-                        mgr = get_gpu_manager()
-                        await ws.send_str(json.dumps({
-                            "type": "roxi:gpu_telemetry",
-                            "status": mgr.get_manager_status(),
-                        }))
-
-                    elif msg_type == "model_training:preflight":
-                        from dataclasses import asdict
-                        trainer = get_model_trainer()
-                        req_mb = float(payload.get("required_vram_mb", 0.0))
-                        check = trainer.pre_flight_safety_check(required_vram_mb=req_mb)
-                        await ws.send_str(json.dumps({
-                            "type": "roxi:training_preflight",
-                            "check": asdict(check),
-                        }))
-
-                    elif msg_type == "model_training:start":
-                        from dataclasses import asdict
-                        trainer = get_model_trainer()
-                        samples = payload.get("samples", None)
-                        train_res = await asyncio.to_thread(trainer.train_custom_classifier, samples)
-                        _broadcast_to_all({
-                            "type": "roxi:model_trained",
-                            "result": asdict(train_res),
-                        })
-
-                    elif msg_type == "model_training:predict":
-                        trainer = get_model_trainer()
-                        q_text = payload.get("text", "")
-                        pred = trainer.predict_intent(q_text)
-                        await ws.send_str(json.dumps({
-                            "type": "roxi:intent_predicted",
-                            "query": q_text,
-                            "prediction": pred,
-                        }))
-
-                    # Personality Selection Events
-                    elif msg_type == "personality:set":
-                        pid = payload.get("personality_id", "rex")
+            elif msg_type == "voice:live_start":
+                async def _start_live():
+                    active_prof = jarvis_orchestrator.get_profile()
+                    use_gemini = bool(get_gemini_api_key()) or (live_factory is not None)
+                    if use_gemini:
                         try:
-                            active = personality_manager.set_active_personality(pid)
-                            _broadcast_to_all({
-                                "type": "roxi:personality_changed",
-                                "active": active,
-                                "auto_routed": False,
-                                "routing_mode": personality_manager.routing_mode,
-                            })
-                        except Exception as p_err:
-                            await ws.send_str(json.dumps({"type": "error", "message": str(p_err)}))
-
-                    elif msg_type == "personality:set_routing_mode":
-                        mode = payload.get("routing_mode", "auto")
-                        try:
-                            active = personality_manager.set_routing_mode(mode)
-                            _broadcast_to_all({
-                                "type": "roxi:routing_mode_changed",
-                                "routing_mode": personality_manager.routing_mode,
-                                "active": active,
-                            })
-                        except Exception as r_err:
-                            await ws.send_str(json.dumps({"type": "error", "message": str(r_err)}))
-
-                    elif msg_type == "personality:set_mode":
-                        mode = payload.get("mode", "eyes")
-                        try:
-                            active = personality_manager.set_avatar_mode(mode)
-                            _broadcast_to_all({
-                                "type": "roxi:avatar_mode_changed",
-                                "avatar_mode": personality_manager.avatar_mode,
-                                "active": active,
-                            })
-                        except Exception as m_err:
-                            await ws.send_str(json.dumps({"type": "error", "message": str(m_err)}))
-
-                    elif msg_type == "personality:set_expression":
-                        emotion = payload.get("emotion", "idle")
-                        _broadcast_to_all({
-                            "type": "roxi:expression",
-                            "emotion": emotion,
-                        })
-
-                    elif msg_type == "personality:set_rebel_mode":
-                        rebel = payload.get("rebel_mode", False)
-                        active = personality_manager.set_rebel_mode(rebel)
-                        _broadcast_to_all({
-                            "type": "roxi:rebel_mode_changed",
-                            "rebel_mode": personality_manager.rebel_mode,
-                            "active": active,
-                        })
-
-                    elif msg_type == "personality:preview_voice":
-                        pid = payload.get("personality_id", personality_manager.active_id)
-                        vcfg = personality_manager._voices.get(pid, {})
-                        preview_text = vcfg.get("preview_text", "Greetings from ROXI.")
-                        voice_name = vcfg.get("voice_en", "en-US-ChristopherNeural")
-                        rate = vcfg.get("rate", "+0%")
-                        pitch = vcfg.get("pitch", "+0Hz")
-                        volume = vcfg.get("volume", "+0%")
-
-                        media_dir = PROJECT_ROOT / "data" / "media"
-                        media_dir.mkdir(parents=True, exist_ok=True)
-                        preview_mp3 = media_dir / f"prev_{pid}_{int(time.time() * 1000)}.mp3"
-                        try:
-                            from app.integrations.voice import speak_to_mp3
-                            await asyncio.to_thread(
-                                speak_to_mp3,
-                                preview_text,
-                                preview_mp3,
-                                voice=voice_name,
-                                rate=rate,
-                                pitch=pitch,
-                                volume=volume,
+                            await live_session.start(
+                                send_fn=_send_to_ws,
+                                voice_name=payload.get("voice"),
+                                system_instruction=active_prof.system_prompt,
                             )
-                            if preview_mp3.is_file():
-                                b64_prev = base64.b64encode(preview_mp3.read_bytes()).decode("ascii")
-                                await ws.send_str(json.dumps({
-                                    "type": "roxi:audio",
-                                    "audio_base64": b64_prev,
-                                    "preview_for": pid,
-                                }))
-                        except Exception as prev_err:
-                            log.warning("Voice preview failed: %s", prev_err)
-                        finally:
-                            preview_mp3.unlink(missing_ok=True)
+                            return
+                        except Exception as live_err:
+                            log.warning("Gemini Live unavailable (%s); starting Local VAD continuous fallback.", redact(str(live_err)))
+                            await _send_to_ws({
+                                "type": "roxi:command_executed",
+                                "action": "voice_fallback",
+                                "verified": True,
+                                "speech": "Gemini Live unavailable — switched to hands-free local VAD mode.",
+                            })
+                    voice_tuple = (active_prof.voice_en, active_prof.voice_rate, "+0Hz", "+0%")
+                    sys_inst = f"{active_prof.system_prompt}\n\n{owner_block()}".strip()
+                    await local_duplex.start(
+                        send_fn=_send_to_ws,
+                        system_instruction=sys_inst,
+                        voice_params=voice_tuple,
+                    )
+                _spawn(_start_live())
 
-                    # Autonomous Operating System Actions
-                    elif msg_type == "security:emergency_stop":
-                        from app.security.gateway import get_security_gateway
-                        gw = get_security_gateway()
-                        gw.engage_emergency_stop(payload.get("reason", "Triggered from Workstation UI"))
-                        _broadcast_to_all({
-                            "type": "roxi:security_state",
-                            "emergency_stop": True,
-                        })
+            elif msg_type == "voice:pcm_chunk":
+                b64_pcm = payload.get("audio_base64", "")
+                if b64_pcm:
+                    try:
+                        pcm_bytes = base64.b64decode(b64_pcm)
+                        srate = int(payload.get("sample_rate", 16000))
+                        if live_session.active:
+                            await live_session.send_pcm_chunk(pcm_bytes, sample_rate=srate)
+                        elif local_duplex.active:
+                            await local_duplex.feed_pcm(pcm_bytes, sample_rate=srate)
+                    except Exception as pcm_err:
+                        log.debug("PCM stream send failed: %s", pcm_err)
 
-                    elif msg_type == "security:emergency_reset":
-                        from app.security.gateway import get_security_gateway
-                        gw = get_security_gateway()
-                        gw.reset_emergency_stop()
-                        _broadcast_to_all({
-                            "type": "roxi:security_state",
-                            "emergency_stop": False,
-                        })
+            elif msg_type in ("voice:live_end_turn", "voice:audio_stream_end"):
+                if live_session.active:
+                    await live_session.send_audio_stream_end()
 
-                    elif msg_type == "task:create":
-                        from app.tasks.engine import get_task_engine
-                        t_eng = get_task_engine()
-                        goal = payload.get("goal", "")
-                        steps = payload.get("steps", [])
-                        task = t_eng.create_task(goal=goal, steps=steps)
-                        _broadcast_to_all({
-                            "type": "roxi:task_created",
-                            "task": task.to_dict(),
-                        })
+            elif msg_type == "voice:live_stop":
+                await live_session.stop()
+                await local_duplex.stop()
 
-                    elif msg_type == "task:step":
-                        from app.tasks.engine import get_task_engine
-                        t_eng = get_task_engine()
-                        task_id = payload.get("task_id", "")
-                        step_res = t_eng.step(task_id)
-                        _broadcast_to_all({
-                            "type": "roxi:task_step_result",
-                            "task_id": task_id,
-                            "result": step_res,
-                        })
+            elif msg_type == "voice:start_session":
+                voice_session.start_session()
+                _broadcast_to_all({
+                    "type": "roxi:voice_session_status",
+                    "active": voice_session.active,
+                    "state": voice_session.state,
+                    "mode": global_router.intelligence_mode,
+                })
 
-                    elif msg_type == "task:approve":
-                        from app.tasks.engine import get_task_engine
-                        t_eng = get_task_engine()
-                        task_id = payload.get("task_id", "")
-                        app_res = t_eng.approve(task_id)
-                        _broadcast_to_all({
-                            "type": "roxi:task_step_result",
-                            "task_id": task_id,
-                            "result": app_res,
-                        })
+            elif msg_type == "voice:end_session":
+                voice_session.end_session()
+                _broadcast_to_all({
+                    "type": "roxi:voice_session_status",
+                    "active": voice_session.active,
+                    "state": voice_session.state,
+                })
 
-                    elif msg_type == "task:cancel":
-                        from app.tasks.engine import get_task_engine
-                        t_eng = get_task_engine()
-                        task_id = payload.get("task_id", "")
-                        c_res = t_eng.cancel(task_id)
-                        _broadcast_to_all({
-                            "type": "roxi:task_cancelled",
-                            "task_id": task_id,
-                            "result": c_res,
-                        })
+            elif msg_type == "voice:interrupt":
+                res = voice_session.interrupt()
+                _broadcast_to_all({"type": "roxi:voice_interrupted"})
+                _broadcast_to_all({"type": "roxi:voice_state", "state": "interrupted", "latency_ms": res.get("latency_ms", 0)})
 
-                    elif msg_type == "google:status":
-                        from app.integrations.google.auth.oauth import find_client_secret_file, is_authenticated
-                        sec = find_client_secret_file()
-                        auth = is_authenticated()
+            elif msg_type == "voice:set_mode":
+                mode = payload.get("mode", "fast")
+                global_router.set_intelligence_mode(mode)
+                save_bot_settings({"intel_mode": global_router.intelligence_mode}, sync_registry=False)
+                _broadcast_to_all({"type": "roxi:intelligence_mode", "mode": global_router.intelligence_mode})
+
+            elif msg_type == "voice_profile:list":
+                studio = get_voice_studio()
+                await ws.send_str(json.dumps({
+                    "type": "roxi:voice_profiles",
+                    "profiles": studio.list_voice_profiles(),
+                    "active_profile": studio.get_active_profile(),
+                }))
+
+            elif msg_type == "voice_profile:create":
+                wav_b64 = payload.get("wav_base64", "")
+                if wav_b64:
+                    studio = get_voice_studio()
+                    new_prof = studio.create_voice_profile(
+                        name=payload.get("name", "Custom Voice"),
+                        wav_bytes=base64.b64decode(wav_b64),
+                        description=payload.get("description", ""),
+                        fallback_voice=payload.get("fallback_voice", "en-IN-NeerjaNeural"),
+                    )
+                    _broadcast_to_all({
+                        "type": "roxi:voice_profile_created",
+                        "profile": new_prof,
+                        "profiles": studio.list_voice_profiles(),
+                    })
+
+            elif msg_type == "voice_profile:set_active":
+                studio = get_voice_studio()
+                res = studio.set_active_profile(payload.get("profile_id", "default_neural"))
+                _broadcast_to_all({
+                    "type": "roxi:active_voice_profile_changed",
+                    "active_profile_id": res.get("active_profile_id"),
+                    "active_profile": studio.get_active_profile(),
+                    "profiles": studio.list_voice_profiles(),
+                })
+
+            elif msg_type == "gpu:telemetry":
+                await ws.send_str(json.dumps({"type": "roxi:gpu_telemetry", "status": get_gpu_manager().get_manager_status()}))
+
+            elif msg_type == "model_training:preflight":
+                from dataclasses import asdict
+                check = get_model_trainer().pre_flight_safety_check(float(payload.get("required_vram_mb", 0.0)))
+                await ws.send_str(json.dumps({"type": "roxi:training_preflight", "check": asdict(check)}))
+
+            elif msg_type == "model_training:start":
+                from dataclasses import asdict
+                res = await asyncio.to_thread(get_model_trainer().train_custom_classifier, payload.get("samples"))
+                _broadcast_to_all({"type": "roxi:model_trained", "result": asdict(res)})
+
+            elif msg_type == "model_training:predict":
+                pred = get_model_trainer().predict_intent(payload.get("text", ""))
+                await ws.send_str(json.dumps({"type": "roxi:intent_predicted", "prediction": pred}))
+
+            elif msg_type == "security:emergency_stop":
+                from app.security.gateway import get_security_gateway
+                get_security_gateway().engage_emergency_stop(payload.get("reason", "Triggered from Floating Bot"))
+                _broadcast_to_all({"type": "roxi:security_state", "emergency_stop": True})
+
+            elif msg_type == "security:emergency_reset":
+                from app.security.gateway import get_security_gateway
+                get_security_gateway().reset_emergency_stop()
+                _broadcast_to_all({"type": "roxi:security_state", "emergency_stop": False})
+
+            elif msg_type == "task:create":
+                from app.tasks.engine import get_task_engine
+                task = get_task_engine().create_task(goal=payload.get("goal", ""), steps=payload.get("steps", []))
+                _broadcast_to_all({"type": "roxi:task_created", "task": task.to_dict()})
+
+            elif msg_type == "task:step":
+                from app.tasks.engine import get_task_engine
+                tid = payload.get("task_id", "")
+                _broadcast_to_all({"type": "roxi:task_step_result", "task_id": tid, "result": get_task_engine().step(tid)})
+
+            elif msg_type == "task:approve":
+                from app.tasks.engine import get_task_engine
+                tid = payload.get("task_id", "")
+                _broadcast_to_all({"type": "roxi:task_step_result", "task_id": tid, "result": get_task_engine().approve(tid)})
+
+            elif msg_type == "task:cancel":
+                from app.tasks.engine import get_task_engine
+                tid = payload.get("task_id", "")
+                _broadcast_to_all({"type": "roxi:task_cancelled", "task_id": tid, "result": get_task_engine().cancel(tid)})
+
+            elif msg_type == "computer:screenshot":
+                from app.computer.screen import capture_screen
+                saved = await asyncio.to_thread(capture_screen)
+                await ws.send_str(json.dumps({"type": "roxi:screenshot_taken", "path": str(saved)}))
+
+            elif msg_type == "desktop:set_mode":
+                enabled = bool(payload.get("enabled", True))
+                updated = save_bot_settings({"desktop_mode": enabled}, sync_registry=False)
+                if enabled:
+                    app_watcher.set_enabled(True)
+                ctx = app_watcher.get_context()
+                _broadcast_to_all({"type": "roxi:bot_settings", "settings": updated})
+                _broadcast_to_all({
+                    "type": "roxi:desktop_mode",
+                    "enabled": enabled,
+                    "app_context": ctx,
+                })
+
+            elif msg_type == "desktop:execute":
+                cmd = str(payload.get("command", "active_app")).strip()
+                cmd_low = cmd.lower()
+                await ws.send_str(json.dumps({"type": "roxi:state", "state": "executing"}))
+                try:
+                    if cmd_low in ("active_app", "status", "inspect"):
+                        app_watcher.set_enabled(True)
+                        ctx = await asyncio.to_thread(app_watcher.get_context)
+                        target = ctx.get("target", {}) if isinstance(ctx, dict) else {}
+                        title = target.get("title") or target.get("process_name") or "Desktop"
+                        summary = f"Active window detected: {title} ({target.get('category', 'general')})"
                         await ws.send_str(json.dumps({
-                            "type": "roxi:google_status",
-                            "client_secret_configured": sec is not None,
-                            "authenticated": auth,
+                            "type": "roxi:desktop_result",
+                            "ok": True,
+                            "command": cmd,
+                            "summary": summary,
+                            "details": ctx,
                         }))
-
-                    elif msg_type == "computer:screenshot":
+                    elif cmd_low == "window_list":
+                        from app.computer.windows import list_open_windows
+                        wins = await asyncio.to_thread(list_open_windows)
+                        top_titles = [w["title"] for w in wins[:5] if w.get("title")]
+                        summary = f"Found {len(wins)} open windows" + (f": {', '.join(top_titles[:3])}" if top_titles else "")
+                        await ws.send_str(json.dumps({
+                            "type": "roxi:desktop_result",
+                            "ok": True,
+                            "command": cmd,
+                            "summary": summary,
+                            "details": {"count": len(wins), "windows": wins[:12]},
+                        }))
+                    elif cmd_low == "screenshot":
                         from app.computer.screen import capture_screen
-                        saved = capture_screen()
+                        saved = await asyncio.to_thread(capture_screen)
                         await ws.send_str(json.dumps({
-                            "type": "roxi:screenshot_taken",
-                            "path": str(saved),
+                            "type": "roxi:desktop_result",
+                            "ok": True,
+                            "command": cmd,
+                            "summary": f"Screenshot saved to {Path(str(saved)).name}",
+                            "details": {"path": str(saved)},
                         }))
-
-                    elif msg_type == "command":
-                        cmd = payload.get("command", "")
-                        if cmd == "/clear":
-                            await ws.send_str(json.dumps({"type": "roxi:response", "text": "Context cleared.", "model": "system"}))
+                    else:
+                        if any(k in cmd_low for k in ("this tab", "this window", "this app", "current")):
+                            await asyncio.to_thread(app_watcher.focus_target_app)
+                        cmd_res = await asyncio.to_thread(voice_command_dispatcher.execute_voice_command, cmd)
+                        if cmd_res:
+                            await ws.send_str(json.dumps({
+                                "type": "roxi:desktop_result",
+                                "ok": bool(cmd_res.get("verified", True)),
+                                "command": cmd,
+                                "summary": cmd_res.get("speech", "Executed."),
+                                "details": cmd_res,
+                            }))
                         else:
-                            await ws.send_str(json.dumps({"type": "command", "status": "unknown"}))
+                            await _process_user_message(ws, cmd)
+                except Exception as d_err:
+                    await ws.send_str(json.dumps({
+                        "type": "roxi:desktop_result",
+                        "ok": False,
+                        "command": cmd,
+                        "summary": f"Desktop command failed: {d_err}",
+                    }))
+                finally:
+                    await ws.send_str(json.dumps({"type": "roxi:state", "state": "idle"}))
 
-                    else:
-                        text = payload.get("text") or payload.get("message") or ""
-                        if text:
-                            await _process_user_message(ws, text)
+            else:
+                text = payload.get("text") or payload.get("message") or ""
+                if text:
+                    _spawn(_process_user_message(ws, text))
 
-                else:
-                    if raw.startswith("/"):
-                        await ws.send_str(json.dumps({"type": "command", "status": "received"}))
-                    else:
-                        await _process_user_message(ws, raw)
-
-            elif msg.type == WSMsgType.ERROR:
-                log.warning("WS error: %s", ws.exception())
-    except Exception:
-        log.warning("WS connection closed or reset: %s", ws.exception())
+    except Exception as exc:
+        log.debug("WS connection closed: %s", exc)
     finally:
+        try:
+            await live_session.stop()
+        except Exception:
+            pass
+        try:
+            await local_duplex.stop()
+        except Exception:
+            pass
+        for t in list(bg_tasks):
+            if not t.done():
+                t.cancel()
         async with ws_lock:
             ws_connections.discard(ws)
-        log.info("WS client disconnected. Total connections: %d", len(ws_connections))
     return ws
 
 
-# ──────────────────────────────────────────────
-# Application setup
-# ──────────────────────────────────────────────
-
 TELEMETRY_TASK_KEY = web.AppKey("telemetry_task", asyncio.Task)
+WATCHER_TASK_KEY = web.AppKey("watcher_task", asyncio.Task)
+PROACTIVE_TASK_KEY = web.AppKey("proactive_task", asyncio.Task)
 BROADCAST_KEY = web.AppKey("broadcast", Any)
+GEMINI_LIVE_FACTORY_KEY = web.AppKey("gemini_live_factory", Any)
 
 
-async def _on_startup(app: web.Application) -> None:
-    """Start telemetry broadcast loop on server startup."""
-    app[TELEMETRY_TASK_KEY] = asyncio.create_task(_telemetry_loop())
+_SERVER_LOOP: asyncio.AbstractEventLoop | None = None
 
 
-async def _on_cleanup(app: web.Application) -> None:
-    """Cancel telemetry loop on server shutdown."""
-    task = app.get(TELEMETRY_TASK_KEY)
-    if task and not task.done():
-        task.cancel()
+def _input_feedback_hook(event_type: str, payload: dict[str, Any]) -> None:
+    loop = _SERVER_LOOP
+    msg = {"type": event_type, **payload}
+    if loop and loop.is_running():
         try:
-            await task
-        except asyncio.CancelledError:
+            loop.call_soon_threadsafe(_broadcast_to_all, msg)
+        except Exception:
             pass
 
 
+async def _on_startup(app: web.Application) -> None:
+    global _SERVER_LOOP
+    _SERVER_LOOP = asyncio.get_running_loop()
+    from app.computer.input import register_input_hook
+    register_input_hook(_input_feedback_hook)
+
+    cfg = load_bot_settings()
+    app_watcher.set_enabled(bool(cfg.get("app_awareness", True)))
+    proactive_coach.set_enabled(bool(cfg.get("proactive_career", True)))
+    global_router.set_intelligence_mode(cfg.get("intel_mode", "fast"))
+    if cfg.get("active_agent") in AGENT_PROFILES:
+        jarvis_orchestrator.set_active_agent(cfg["active_agent"])
+
+    app[TELEMETRY_TASK_KEY] = asyncio.create_task(_telemetry_loop())
+    app[WATCHER_TASK_KEY] = asyncio.create_task(_app_watcher_loop())
+    app[PROACTIVE_TASK_KEY] = asyncio.create_task(_proactive_checkin_loop())
+
+
+async def _on_cleanup(app: web.Application) -> None:
+    from app.computer.input import unregister_input_hook
+    unregister_input_hook(_input_feedback_hook)
+    for key in (TELEMETRY_TASK_KEY, WATCHER_TASK_KEY, PROACTIVE_TASK_KEY):
+        task = app.get(key)
+        if task and not task.done():
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
+
 def setup_app() -> web.Application:
-    """Create and configure the aiohttp web application with UI and API endpoints."""
-    app = web.Application()
+    from app.app import ensure_tools_registered
+    ensure_tools_registered(jarvis_orchestrator.tool_registry)
+    app = web.Application(middlewares=[_security_middleware])
     app.on_startup.append(_on_startup)
     app.on_cleanup.append(_on_cleanup)
 
-    # Health endpoint
     app.router.add_get("/health", _health)
-
-    # WS endpoint
     app.router.add_get("/ws", _auth_ws(_ws_handler))
-
-    # Web UI roots & individual views
     app.router.add_get("/", _index_handler)
-    app.router.add_get("/dashboard", _dashboard_handler)
-    app.router.add_get("/personality-studio", _personality_studio_handler)
-    app.router.add_get("/settings", _settings_handler)
-    app.router.add_get("/telegram", _telegram_handler)
-
-    # Static assets (avatars, character.js, orb.js, face.js, audio.js, app.js, style.css, vendor/three.module.js)
-    if AVATARS_DIR.is_dir():
-        app.router.add_static("/assets/avatars", path=AVATARS_DIR, follow_symlinks=True, name="avatars_dir")
 
     if WEB_DIR.is_dir():
         app.router.add_static("/", path=WEB_DIR, follow_symlinks=True, name="web_ui")
@@ -897,25 +973,16 @@ def setup_app() -> web.Application:
     return app
 
 
-# ──────────────────────────────────────────────
-# Server start/stop
-# ──────────────────────────────────────────────
-
 async def start_server() -> web.AppRunner:
-    """Start the WS/HTTP server. Returns the AppRunner instance."""
     app = setup_app()
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, WEB_HOST, WEB_PORT)
     await site.start()
-    log.info("ROXI Multi-Personality Server started at http://%s:%s", WEB_HOST, WEB_PORT)
-    log.info("  Desktop HUD:      http://%s:%s/", WEB_HOST, WEB_PORT)
-    log.info("  WebSocket Stream: ws://%s:%s/ws", WEB_HOST, WEB_PORT)
-    log.info("  System Health:    http://%s:%s/health", WEB_HOST, WEB_PORT)
+    log.info("ROXI Jarvis Floating Server listening on http://%s:%s", WEB_HOST, WEB_PORT)
     return runner
 
 
 async def stop_server(runner: web.AppRunner) -> None:
-    """Stop the WS/HTTP server."""
     await runner.cleanup()
-    log.info("ROXI Multi-Personality Server stopped.")
+    log.info("ROXI Jarvis Floating Server stopped.")

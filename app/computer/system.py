@@ -102,9 +102,33 @@ def find_processes_by_name(name_query: str) -> list[dict[str, Any]]:
     return matches
 
 
-def terminate_process(pid: int, force: bool = False) -> dict[str, Any]:
-    """Terminate a running process by PID."""
+def is_protected_roxi_pid(pid: int) -> bool:
+    """Return True if PID belongs to ROXI's own backend, parent, or Tauri shell."""
+    import os
     import psutil
+
+    if pid in (os.getpid(), os.getppid()):
+        return True
+    try:
+        proc = psutil.Process(pid)
+        name = (proc.name() or "").lower()
+        if "roxi" in name:
+            return True
+        if "python" in name:
+            cmd = " ".join(proc.cmdline() or []).lower()
+            if "main.py" in cmd and "--serve" in cmd:
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def terminate_process(pid: int, force: bool = False) -> dict[str, Any]:
+    """Terminate a running process by PID (strictly refuses ROXI own PIDs)."""
+    import psutil
+
+    if pid <= 4 or is_protected_roxi_pid(pid):
+        return {"status": "REFUSED", "message": f"Refused terminating protected ROXI or system process PID {pid}"}
 
     try:
         proc = psutil.Process(pid)

@@ -3,31 +3,22 @@ import json
 import pytest
 from pathlib import Path
 from PIL import Image
-from aiohttp.test_utils import TestClient, TestServer
 
 from app.core.config import PROJECT_ROOT
 from app.personalities import personality_manager, PersonalityManager
-from app.integrations.websocket_server import setup_app, AVATARS_DIR, WEB_DIR
 
 
-def test_four_new_original_images_authenticated():
-    """Verify that all four new companion artwork designs are generated, staged, and intact."""
+def test_companion_avatars_and_configs_on_disk():
+    """Verify legacy companion assets under assets/avatars/ remain intact."""
     expected_personalities = ["rex", "aria", "eva", "victor"]
+    avatars_dir = PROJECT_ROOT / "assets" / "avatars"
 
     for pid in expected_personalities:
-        # Check assets/avatars/<pid>/original.png
-        p1 = AVATARS_DIR / pid / "original.png"
+        p1 = avatars_dir / pid / "original.png"
         assert p1.is_file(), f"Original image missing for {pid}: {p1}"
-        assert p1.stat().st_size > 50_000, f"Original image too small for {pid}: {p1.stat().st_size} bytes"
-
-        # Check app/ui/web/assets/avatars/<pid>/original.png
-        p2 = WEB_DIR / "assets" / "avatars" / pid / "original.png"
-        assert p2.is_file(), f"Web asset missing for {pid}: {p2}"
-        assert p2.stat().st_size == p1.stat().st_size
-
-        # Verify image opens with PIL and has valid dimensions
+        assert p1.stat().st_size > 50_000
         with Image.open(p1) as img:
-            assert img.width >= 500 and img.height >= 500, f"Dimensions too small for {pid}: {img.size}"
+            assert img.width >= 500 and img.height >= 500
 
 
 def test_companion_configurations_valid():
@@ -176,45 +167,3 @@ def test_isolated_transcripts():
     assert rex_hist[0]["content"] == "Rex test message"
     assert len(aria_hist) == 1
     assert aria_hist[0]["content"] == "Aria engineering query"
-
-
-@pytest.mark.asyncio
-async def test_companion_web_routes():
-    """Verify server hosts companion HUD, avatar images, and JS engines."""
-    app = setup_app()
-    server = TestServer(app)
-    client = TestClient(server)
-    await client.start_server()
-    try:
-        # 1. GET / serves companion HUD
-        async with client.get("/") as resp:
-            assert resp.status == 200
-            html = await resp.text()
-            assert "character-canvas" in html
-            assert "orb-canvas" in html
-            assert "data-personality" in html
-            assert "routing-pill" in html
-            assert "Aria" in html
-            assert "Eva" in html
-            assert "Victor" in html
-            assert "Rex" in html
-
-        # 2. GET avatar images
-        for pid in ["rex", "aria", "eva", "victor"]:
-            async with client.get(f"/assets/avatars/{pid}/original.png") as resp:
-                assert resp.status == 200, f"Could not fetch avatar for {pid}"
-                assert resp.content_type.startswith("image/png")
-                await resp.read()
-
-        # 3. GET character.js & orb.js
-        async with client.get("/character.js") as resp:
-            assert resp.status == 200
-            assert "RoxiCharacter" in (await resp.text())
-
-        async with client.get("/orb.js") as resp:
-            assert resp.status == 200
-            assert "RoxiOrb" in (await resp.text())
-
-    finally:
-        await client.close()
-        await server.close()

@@ -102,7 +102,7 @@ def serve(which: str, open_browser: bool = False) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description="ROXI — local-first personal AI assistant")
     ap.add_argument("--ui", action="store_true",
-                    help="Launch ROXI with the interactive 3D digital face HUD in browser")
+                    help="Launch ROXI with the floating bot/notch UI in browser")
     ap.add_argument("--serve", choices=["telegram", "websocket", "all"], default=None,
                     help="Run the Telegram listener, WS/HTTP server, or both")
     args = ap.parse_args()

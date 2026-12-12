@@ -3,12 +3,40 @@ Provides safe, coordinate-checked cursor and keyboard automation with fail-safe 
 """
 from __future__ import annotations
 
+import threading
 import time
-from typing import Any
+from typing import Any, Callable
 
 from app.core.logger import get_logger
 
 log = get_logger("computer.input")
+
+_INPUT_HOOKS_LOCK = threading.Lock()
+_INPUT_HOOKS: list[Callable[[str, dict[str, Any]], None]] = []
+
+
+def register_input_hook(cb: Callable[[str, dict[str, Any]], None]) -> None:
+    """Register a live listener for visual cursor/keyboard action events."""
+    with _INPUT_HOOKS_LOCK:
+        if cb not in _INPUT_HOOKS:
+            _INPUT_HOOKS.append(cb)
+
+
+def unregister_input_hook(cb: Callable[[str, dict[str, Any]], None]) -> None:
+    """Unregister a visual cursor/keyboard listener."""
+    with _INPUT_HOOKS_LOCK:
+        if cb in _INPUT_HOOKS:
+            _INPUT_HOOKS.remove(cb)
+
+
+def _emit_input_event(event_type: str, payload: dict[str, Any]) -> None:
+    with _INPUT_HOOKS_LOCK:
+        hooks = list(_INPUT_HOOKS)
+    for cb in hooks:
+        try:
+            cb(event_type, payload)
+        except Exception:
+            pass
 
 # Initialize PyAutoGUI safely
 try:
@@ -40,6 +68,12 @@ def mouse_action(
         return {"status": "ERROR", "message": f"Coordinates ({target_x}, {target_y}) out of realistic screen bounds"}
 
     try:
+        _emit_input_event("roxi:action_cursor", {
+            "x": target_x,
+            "y": target_y,
+            "action": action,
+            "button": button,
+        })
         if action == "move":
             pyautogui.moveTo(target_x, target_y, duration=duration)
         elif action == "click":
@@ -87,6 +121,12 @@ def mouse_drag(
     """Drag cursor from a source coordinate to destination."""
     import pyautogui
     try:
+        _emit_input_event("roxi:action_cursor", {
+            "x": int(to_x),
+            "y": int(to_y),
+            "action": "drag",
+            "button": button,
+        })
         if from_x is not None and from_y is not None:
             pyautogui.moveTo(from_x, from_y)
         pyautogui.dragTo(to_x, to_y, duration=duration, button=button)
@@ -108,11 +148,19 @@ def keyboard_type(text: str, interval: float = 0.02) -> dict[str, Any]:
 
     import pyautogui
     try:
+        _emit_input_event("roxi:typing_state", {
+            "active": True,
+            "action": "type",
+            "text_length": len(text),
+            "keys": [ch.upper() for ch in text[:24]],
+        })
         pyautogui.write(text, interval=interval)
         return {"status": "SUCCESS", "typed_length": len(text), "message": f"Typed {len(text)} characters"}
     except Exception as e:
         log.error("Keyboard typing failed: %s", e)
         return {"status": "ERROR", "message": str(e)}
+    finally:
+        _emit_input_event("roxi:typing_state", {"active": False, "action": "type"})
 
 
 def keyboard_press(key: str) -> dict[str, Any]:
@@ -131,11 +179,19 @@ def keyboard_press(key: str) -> dict[str, Any]:
 
     import pyautogui
     try:
+        _emit_input_event("roxi:typing_state", {
+            "active": True,
+            "action": "press",
+            "keys": [clean_key.upper()],
+            "hold_ms": 420,
+        })
         pyautogui.press(clean_key)
         return {"status": "SUCCESS", "key": clean_key, "message": f"Pressed key '{clean_key}'"}
     except Exception as e:
         log.error("Keyboard press failed: %s", e)
         return {"status": "ERROR", "message": str(e)}
+    finally:
+        _emit_input_event("roxi:typing_state", {"active": False, "action": "press", "delay_ms": 380})
 
 
 def keyboard_hotkey(*keys: str) -> dict[str, Any]:
@@ -146,8 +202,16 @@ def keyboard_hotkey(*keys: str) -> dict[str, Any]:
     clean_keys = [k.lower().strip() for k in keys]
     import pyautogui
     try:
+        _emit_input_event("roxi:typing_state", {
+            "active": True,
+            "action": "hotkey",
+            "keys": [k.upper() for k in clean_keys],
+            "hold_ms": 480,
+        })
         pyautogui.hotkey(*clean_keys)
         return {"status": "SUCCESS", "keys": clean_keys, "message": f"Executed shortcut {'+'.join(clean_keys)}"}
     except Exception as e:
         log.error("Keyboard hotkey failed: %s", e)
         return {"status": "ERROR", "message": str(e)}
+    finally:
+        _emit_input_event("roxi:typing_state", {"active": False, "action": "hotkey", "delay_ms": 420})

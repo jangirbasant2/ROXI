@@ -66,9 +66,13 @@ def test_owner_first_ordering(monkeypatch):
 
 
 def test_listener_marks_owner_and_stranger(monkeypatch, tmp_path):
-    import pathlib
+    from app.security import roles
+
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "fake")
     monkeypatch.setenv("TELEGRAM_OWNER_USERNAME", "@BxHojrOaq")
+    monkeypatch.setenv("OWNER_TELEGRAM_ID", "")
+    monkeypatch.setenv("AUTHORIZED_USER_IDS", "")
+    monkeypatch.setattr(roles, "BINDING", tmp_path / "owner_binding.json")
     monkeypatch.setattr(TL, "STATE_FILE", tmp_path / "s.json")
     monkeypatch.setattr(TL, "PROJECT_ROOT", tmp_path)
 
@@ -84,7 +88,7 @@ def test_listener_marks_owner_and_stranger(monkeypatch, tmp_path):
 
     def _msg(uid, chat, username):
         return {"update_id": uid, "message": {"chat": {"id": chat},
-                "from": {"username": username}, "text": "hello"}}
+                "from": {"id": uid, "username": username}, "text": "hello"}}
 
     assert lst.handle_update(_msg(1, 111, "BxHojrOaq")) is True
     assert "Basant" in router.systems[-1]  # owner: full profile

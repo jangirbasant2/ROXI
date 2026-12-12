@@ -111,7 +111,7 @@ class GPUResourceManager:
     def list_active_ollama_models(self) -> list[str]:
         """List models currently loaded in Ollama VRAM."""
         try:
-            r = requests.get(f"{self.ollama_host}/api/ps", timeout=1.5)
+            r = requests.get(f"{self.ollama_host}/api/ps", timeout=0.6)
             if r.status_code == 200:
                 data = r.json()
                 return [m.get("name", "") for m in data.get("models", []) if m.get("name")]

@@ -20,13 +20,15 @@ class OllamaProvider:
     name = "ollama"
 
     def __init__(self, host: str | None = None, model: str | None = None, timeout: int | None = None):
-        self.host = (host or settings.ollama_host).rstrip("/")
+        raw_host = (host or settings.ollama_host).rstrip("/")
+        # Avoid Windows IPv6 localhost resolution delay when Ollama daemon is local
+        self.host = raw_host.replace("://localhost", "://127.0.0.1")
         self.model = model or settings.ollama_model
         self.timeout = timeout or settings.ollama_timeout
 
     def is_available(self) -> bool:
         try:
-            r = requests.get(f"{self.host}/api/tags", timeout=5)
+            r = requests.get(f"{self.host}/api/tags", timeout=1.5)
             return r.status_code == 200
         except Exception as e:
             log.warning("Ollama not reachable at %s: %s", self.host, e)
@@ -34,7 +36,7 @@ class OllamaProvider:
 
     def list_models(self) -> list[str]:
         try:
-            r = requests.get(f"{self.host}/api/tags", timeout=10)
+            r = requests.get(f"{self.host}/api/tags", timeout=2.0)
             r.raise_for_status()
             return [m.get("name", "") for m in r.json().get("models", [])]
         except Exception as e:

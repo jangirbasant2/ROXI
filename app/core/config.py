@@ -60,7 +60,52 @@ class Settings:
 
     @property
     def has_gemini(self) -> bool:
-        return bool(self.gemini_api_key.strip())
+        return bool(get_gemini_api_key())
 
 
 settings = Settings()
+
+
+def mask_api_key(key: str) -> str:
+    """Return a redacted preview of an API key for UI display."""
+    clean = (key or "").strip()
+    if not clean:
+        return ""
+    if len(clean) <= 8:
+        return "*" * len(clean)
+    return f"{clean[:4]}...{clean[-4:]}"
+
+
+def get_gemini_api_key() -> str:
+    """Return active GEMINI_API_KEY from environment or Settings."""
+    return (os.getenv("GEMINI_API_KEY", "") or settings.gemini_api_key or "").strip()
+
+
+def save_gemini_api_key(api_key: str, env_path: Path | None = None) -> dict[str, object]:
+    """Persist GEMINI_API_KEY into .env and update live runtime environment."""
+    clean = (api_key or "").strip()
+    target_env = env_path or (PROJECT_ROOT / ".env")
+    target_env.parent.mkdir(parents=True, exist_ok=True)
+
+    lines: list[str] = []
+    if target_env.is_file():
+        lines = target_env.read_text(encoding="utf-8").splitlines()
+
+    replaced = False
+    new_lines: list[str] = []
+    for line in lines:
+        if line.lstrip().startswith("GEMINI_API_KEY="):
+            new_lines.append(f"GEMINI_API_KEY={clean}")
+            replaced = True
+        else:
+            new_lines.append(line)
+    if not replaced:
+        new_lines.append(f"GEMINI_API_KEY={clean}")
+
+    target_env.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    os.environ["GEMINI_API_KEY"] = clean
+    settings.gemini_api_key = clean
+    return {
+        "configured": bool(clean),
+        "masked": mask_api_key(clean),
+    }

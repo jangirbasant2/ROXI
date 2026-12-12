@@ -25,10 +25,31 @@ class SecurityGateway:
     _instance: SecurityGateway | None = None
     _lock = threading.Lock()
 
+    # Smooth interactive local-workstation tools safe for seamless desktop control
+    _LOCAL_TRUST_TOOLS: frozenset[str] = frozenset({
+        "window_list", "window_active", "window_focus", "window_close",
+        "window_minimize", "window_maximize", "app_launch", "app_focus_target",
+        "screen_shot", "keyboard_press", "keyboard_hotkey", "keyboard_type",
+        "mouse_action", "mouse_scroll", "mouse_drag",
+        "browser_navigate", "browser_goto", "browser_click", "browser_type",
+        "media_create_explainer_video", "jarvis_delegate", "jarvis_memory_remember",
+        "code_git_checkpoint", "code_run_tests",
+    })
+
     def __init__(self) -> None:
         self._emergency_stop: bool = False
+        self._local_trust_mode: bool = True
         self._audit_log: list[dict[str, Any]] = []
         self._stop_lock = threading.Lock()
+
+    @property
+    def local_trust_mode(self) -> bool:
+        return self._local_trust_mode
+
+    def set_local_trust_mode(self, enabled: bool) -> bool:
+        self._local_trust_mode = bool(enabled)
+        log.info("SecurityGateway local_trust_mode=%s", self._local_trust_mode)
+        return self._local_trust_mode
 
     @classmethod
     def get_instance(cls) -> SecurityGateway:
@@ -99,7 +120,7 @@ class SecurityGateway:
             self._record_audit(request, allowed=True, approved_by="AUTO_POLICY")
             return True, "Auto-approved by policy."
 
-        # 5. Check approver callback for L2/L3 or confirmed tools
+        # 5. Check explicit human approver callback first if caller supplied one
         if approver is not None:
             approved = approver(request)
             if approved:
@@ -108,6 +129,16 @@ class SecurityGateway:
             else:
                 self._record_audit(request, allowed=False, approved_by="HUMAN_REJECTION")
                 return False, "Rejected by user."
+
+        # 6. Seamless local interactive workflow profile (never overrides L3_HIGH_RISK or explicit approver=False)
+        if (
+            self._local_trust_mode
+            and not is_autonomous
+            and request.level == PermissionLevel.L2_CONSEQUENTIAL
+            and request.tool in self._LOCAL_TRUST_TOOLS
+        ):
+            self._record_audit(request, allowed=True, approved_by="LOCAL_TRUST_WORKFLOW")
+            return True, "Approved under seamless local workstation trust policy."
 
         # No approver provided -> needs confirmation
         self._record_audit(request, allowed=False, approved_by="PENDING_HUMAN_APPROVAL")

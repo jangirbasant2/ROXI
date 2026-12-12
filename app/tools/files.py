@@ -9,6 +9,7 @@ Tools:
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -18,28 +19,37 @@ from app.tools.registry import ToolDefinition
 
 MAX_READ_CHARS = 60_000
 
+_PROTECTED_SECRET_FILENAMES = frozenset({
+    ".env", ".env.local", ".env.production",
+    "owner_binding.json", "token.json", "credentials.json",
+    "id_rsa", "id_ed25519",
+})
+
 
 def _allowed_roots() -> list[Path]:
-    roots = [settings.workspace.resolve()]
+    roots = [Path(os.path.realpath(settings.workspace))]
     for d in settings.extra_allowed_dirs:
         try:
-            roots.append(d.resolve())
+            roots.append(Path(os.path.realpath(d)))
         except Exception:
             continue
     return roots
 
 
 def resolve_safe(user_path: str) -> Path:
-    """Resolve a user path and ensure it stays inside an allowed root."""
-    p = Path(user_path).expanduser()
-    if not p.is_absolute():
-        p = (settings.workspace / p).resolve()
-    else:
-        p = p.resolve()
+    """Resolve a user path via os.path.realpath and enforce workspace + secret boundaries."""
+    raw = str(user_path or "").strip()
+    if "\x00" in raw:
+        raise PermissionError("Invalid null byte in file path.")
+    p = Path(raw).expanduser()
+    joined = (settings.workspace / p) if not p.is_absolute() else p
+    p_real = Path(os.path.realpath(joined))
+    if p_real.name.lower() in _PROTECTED_SECRET_FILENAMES:
+        raise PermissionError(f"Access to protected secret/auth file '{p_real.name}' is blocked.")
     for root in _allowed_roots():
         try:
-            if p == root or root in p.parents:
-                return p
+            if os.path.commonpath([str(p_real), str(root)]) == str(root):
+                return p_real
         except Exception:
             continue
     raise PermissionError(

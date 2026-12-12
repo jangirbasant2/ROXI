@@ -1,7 +1,9 @@
 """Assemble ROXI: providers, tools, agents, memory, loop, CLI."""
 from app.agents.supervisor import Supervisor
+from app.agents.jarvis import register_jarvis_tools
 from app.browser import register_browser_tools
 from app.coding import register_coding_tools
+from app.media.videogen import register_video_tools
 from app.memory import register_episodic_tools
 from app.security import register_security_tools
 from app.tasks import register_task_tools
@@ -42,25 +44,44 @@ def _register_memory_tools(long_mem: LongTermMemory, short: ShortTermMemory) -> 
         handler=lambda a: long_mem.list()))
 
 
+_TOOLS_REGISTERED = False
+
+
+def ensure_tools_registered(target_registry=None):
+    """Idempotently register all ROXI tools (used by both CLI build() and WS server)."""
+    global _TOOLS_REGISTERED
+    reg = target_registry or registry
+    if reg is registry and _TOOLS_REGISTERED and len(reg.names()) > 0:
+        return reg
+
+    short = ShortTermMemory()
+    long_mem = LongTermMemory()
+    register_file_tools(reg)
+    register_terminal_tools(reg)
+    register_image_tools(reg)
+    register_video_tools(reg)
+    register_jarvis_tools(reg)
+    register_browser_tools(reg)
+    register_computer_tools(reg)
+    register_google_tools(reg)
+    register_coding_tools(reg)
+    register_task_tools(reg)
+    register_security_tools(reg)
+    register_episodic_tools(reg)
+    register_integration_tools(reg)
+    register_phone_tools(reg)
+    register_telegram_tools(reg)
+    _register_memory_tools(long_mem, short)
+    if reg is registry:
+        _TOOLS_REGISTERED = True
+    return reg
+
+
 def build() -> CLI:
     router = ModelRouter()
     short = ShortTermMemory()
     long_mem = LongTermMemory()
-
-    register_file_tools(registry)
-    register_terminal_tools(registry)
-    register_image_tools(registry)
-    register_browser_tools(registry)
-    register_computer_tools(registry)
-    register_google_tools(registry)
-    register_coding_tools(registry)
-    register_task_tools(registry)
-    register_security_tools(registry)
-    register_episodic_tools(registry)
-    register_integration_tools(registry)
-    register_phone_tools(registry)
-    register_telegram_tools(registry)
-    _register_memory_tools(long_mem, short)
+    ensure_tools_registered(registry)
 
     supervisor = Supervisor(router=router)
     loop = AutonomousLoop(router=router, tools=registry, short=short, long=long_mem)

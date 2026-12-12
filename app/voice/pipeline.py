@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import os
+import struct
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
@@ -109,7 +110,8 @@ class RealTimeVoiceSession:
         # 1. Speech to Text via Faster-Whisper
         t_stt_start = time.time()
         transcribed_text = ""
-        with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as tmp:
+        audio_suffix = ".wav" if audio_bytes[:4] == b"RIFF" else ".webm"
+        with tempfile.NamedTemporaryFile(suffix=audio_suffix, delete=False) as tmp:
             tmp.write(audio_bytes)
             tmp_path = tmp.name
 
@@ -165,6 +167,29 @@ class RealTimeVoiceSession:
                 await send_fn({"type": "roxi:voice_state", "state": self.state.lower()})
                 return
 
+        # 2b. Check JARVIS / FRIDAY desktop tool execution for non-regex window/folder phrasing
+        try:
+            from app.agents.jarvis import get_jarvis_orchestrator
+            orch = get_jarvis_orchestrator()
+            lead_agent, _ = orch.classify_request(transcribed_text)
+            if lead_agent == "friday":
+                self.state = "EXECUTING"
+                await send_fn({"type": "roxi:voice_state", "state": "executing"})
+                step_res = await asyncio.to_thread(orch.run_agent_step, "friday", transcribed_text)
+                reply_text = step_res.get("text", "Done.")
+                await send_fn({
+                    "type": "roxi:command_executed",
+                    "action": "friday_tool",
+                    "verified": True,
+                    "speech": reply_text,
+                })
+                await self._synthesize_and_stream_chunk(reply_text, send_fn, voice_params, is_final=True)
+                self.state = "LISTENING" if self.active else "IDLE"
+                await send_fn({"type": "roxi:voice_state", "state": self.state.lower()})
+                return
+        except Exception as orch_err:
+            log.debug("FRIDAY tool routing skipped: %s", orch_err)
+
         # 3. Conversational Response Generation (LLM Streaming + Streaming TTS)
         self.state = "THINKING"
         await send_fn({"type": "roxi:voice_state", "state": "thinking"})
@@ -179,6 +204,7 @@ class RealTimeVoiceSession:
         ]
 
         chunker = StreamingSentenceChunker(min_words_first_chunk=3)
+        stream_id = f"voice_{int(time.time() * 1000)}"
         full_response_text = ""
         first_token_recorded = False
 
@@ -199,7 +225,7 @@ class RealTimeVoiceSession:
                         self.benchmarks.first_token_time_ms = (time.time() - self._speech_end_ts) * 1000.0
 
                     full_response_text += token
-                    await send_fn({"type": "roxi:token", "text": token})
+                    await send_fn({"type": "roxi:token", "stream_id": stream_id, "text": token})
 
                     # Feed sentence chunker
                     for sentence in chunker.feed(token):
@@ -227,6 +253,7 @@ class RealTimeVoiceSession:
         # Broadcast completion with benchmark telemetry
         await send_fn({
             "type": "roxi:voice_response_complete",
+            "stream_id": stream_id,
             "full_text": full_response_text,
             "mode": mode,
             "benchmarks": self.benchmarks.to_dict(),
@@ -291,3 +318,147 @@ class RealTimeVoiceSession:
                 chunk_mp3.unlink(missing_ok=True)
             except Exception:
                 pass
+
+
+def pcm16_to_wav(pcm_bytes: bytes, sample_rate: int = 16000) -> bytes:
+    """Wrap raw 16-bit signed LE mono PCM bytes in a canonical RIFF/WAVE header."""
+    data_len = len(pcm_bytes)
+    header = struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        36 + data_len,
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,
+        1,
+        sample_rate,
+        sample_rate * 2,
+        2,
+        16,
+        b"data",
+        data_len,
+    )
+    return header + pcm_bytes
+
+
+class LocalContinuousVoiceRunner:
+    """Hands-free offline voice mode powered by continuous WebRTC VAD + Faster-Whisper + Edge-TTS."""
+
+    def __init__(
+        self,
+        voice_session: RealTimeVoiceSession | None = None,
+        silence_threshold_ms: int = 600,
+    ) -> None:
+        from app.voice.vad import VoiceActivityDetector
+
+        self.voice_session = voice_session or RealTimeVoiceSession()
+        self.vad = VoiceActivityDetector(
+            sample_rate=16000,
+            frame_duration_ms=30,
+            aggressiveness=2,
+            silence_threshold_ms=silence_threshold_ms,
+            energy_threshold=260.0,
+        )
+        self.active: bool = False
+        self._send_fn: Callable[[dict[str, Any]], Any] | None = None
+        self._system_instruction: str = ""
+        self._voice_params: tuple[str, str, str, str] | None = None
+        self._utterance_task: asyncio.Task[Any] | None = None
+
+    async def start(
+        self,
+        send_fn: Callable[[dict[str, Any]], Any],
+        system_instruction: str = "",
+        voice_params: tuple[str, str, str, str] | None = None,
+    ) -> None:
+        if self.active:
+            await self.stop()
+        self.vad.reset()
+        self._send_fn = send_fn
+        self._system_instruction = system_instruction
+        self._voice_params = voice_params
+        self.active = True
+        self.voice_session.start_session()
+        await self._emit({
+            "type": "roxi:live_session_status",
+            "active": True,
+            "provider": "local_vad",
+            "state": "listening",
+        })
+
+    async def stop(self) -> None:
+        was_active = self.active
+        self.active = False
+        if self._utterance_task and not self._utterance_task.done():
+            self._utterance_task.cancel()
+            try:
+                await self._utterance_task
+            except (asyncio.CancelledError, Exception):
+                pass
+        self._utterance_task = None
+        self.vad.reset()
+        self.voice_session.end_session()
+        if was_active:
+            await self._emit({
+                "type": "roxi:live_session_status",
+                "active": False,
+                "provider": "local_vad",
+                "state": "idle",
+            })
+
+    async def feed_pcm(self, pcm_bytes: bytes, sample_rate: int = 16000) -> bool:
+        """Ingest continuous 16 kHz Int16 PCM frames; endpoint utterances automatically via VAD."""
+        if not self.active or not pcm_bytes:
+            return False
+
+        barge_in_triggered = False
+
+        def _on_onset() -> None:
+            nonlocal barge_in_triggered
+            if self.voice_session.state in ("SPEAKING", "THINKING", "EXECUTING"):
+                barge_in_triggered = True
+
+        utterance_pcm = self.vad.process_chunk(pcm_bytes, on_speech_start=_on_onset)
+
+        if barge_in_triggered:
+            self.voice_session.interrupt()
+            if self._utterance_task and not self._utterance_task.done():
+                self._utterance_task.cancel()
+            await self._emit({"type": "roxi:voice_interrupted"})
+            await self._emit({"type": "roxi:voice_state", "state": "listening"})
+
+        if utterance_pcm and len(utterance_pcm) >= 3200:
+            wav_bytes = pcm16_to_wav(utterance_pcm, sample_rate=sample_rate)
+            # Cancel any previous finished/stalled utterance cleanly before spawning new turn
+            if self._utterance_task and not self._utterance_task.done():
+                self._utterance_task.cancel()
+            self._utterance_task = asyncio.create_task(self._process_turn(wav_bytes))
+            return True
+
+        return False
+
+    async def _process_turn(self, wav_bytes: bytes) -> None:
+        if not self.active or not self._send_fn:
+            return
+        try:
+            await self.voice_session.process_voice_audio(
+                wav_bytes,
+                send_fn=self._emit,
+                system_instruction=self._system_instruction,
+                voice_params=self._voice_params,
+            )
+        except asyncio.CancelledError:
+            pass
+        except Exception as exc:
+            log.error("Local continuous voice turn failed: %s", exc)
+            if self.active:
+                await self._emit({"type": "roxi:voice_state", "state": "listening"})
+
+    async def _emit(self, payload: dict[str, Any]) -> None:
+        if self._send_fn is None:
+            return
+        try:
+            await self._send_fn(payload)
+        except Exception:
+            pass

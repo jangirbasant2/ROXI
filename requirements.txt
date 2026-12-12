@@ -25,11 +25,20 @@ mss>=9.0.1
 Pillow>=10.0.0
 pyautogui>=0.9.54
 
-# Voice pipeline for Telegram (STT local; TTS edge-tts, offline Piper fallback)
+# Voice pipeline (STT local; TTS edge-tts, offline Piper fallback, WebRTC VAD)
 faster-whisper>=1.0.0
 edge-tts>=7.3.0
 piper-tts>=1.2.0
 lameenc>=1.4.0
+webrtcvad>=2.0.10
+
+# Local Video & Visual Explainer Generation (NOVA)
+moviepy>=1.0.3
+imageio-ffmpeg>=0.4.9
+matplotlib>=3.8.0
+
+# Windows Native Automation
+pywin32>=306; sys_platform == "win32"
 
 # Document engine: PDF read/render (pymupdf), PDF output, Office docs
 pymupdf>=1.23.0

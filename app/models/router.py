@@ -84,19 +84,49 @@ class ModelRouter:
         mode = self.detect_mode(user_text)
         return ACCURATE_MODE_INSTRUCTION if mode == "accurate" else FAST_MODE_INSTRUCTION
 
+    def _discover_disk_manifests(self) -> list[str]:
+        """Fallback: discover pulled Ollama models on disk when daemon is offline."""
+        from pathlib import Path
+        root = Path.home() / ".ollama" / "models" / "manifests" / "registry.ollama.ai" / "library"
+        if not root.is_dir():
+            return []
+        found: list[str] = []
+        try:
+            for model_dir in root.iterdir():
+                if not model_dir.is_dir():
+                    continue
+                for tag_file in model_dir.iterdir():
+                    if tag_file.is_file():
+                        found.append(f"{model_dir.name}:{tag_file.name}")
+        except Exception:
+            pass
+        return sorted(found)
+
     def get_installed_models(self) -> list[str]:
         now = time.time()
         if not self._installed_cache or (now - self._cache_time) > 60:
-            self._installed_cache = self.local.list_models()
+            live = self.local.list_models()
+            self._installed_cache = live if live else self._discover_disk_manifests()
             self._cache_time = now
         return self._installed_cache
+
+    def ensure_vram_for_model(self, model_name: str) -> str:
+        """Coordinate with GPUResourceManager so at most 1 heavy LLM occupies 4 GB VRAM."""
+        if self._active_local_model and self._active_local_model != model_name:
+            try:
+                from app.models.gpu_manager import get_gpu_manager
+                mgr = get_gpu_manager()
+                req_mb = 2800.0 if ("4b" in model_name or "7b" in model_name or "8b" in model_name) else 1300.0
+                if not mgr.can_allocate_vram(req_mb):
+                    mgr.unload_idle_models(keep_models=[model_name])
+            except Exception as exc:
+                log.debug("VRAM coordination skipped: %s", exc)
+        self._active_local_model = model_name
+        return model_name
 
     def select_local_model(self, user_text: str = "", task: str | None = None) -> str:
         """Selects the best installed local model tailored for the task, mode, and 4GB VRAM."""
         installed = self.get_installed_models()
-        if not installed:
-            return settings.ollama_model
-
         t = (user_text or "").lower()
         mode = self.detect_mode(user_text)
 
@@ -104,14 +134,18 @@ class ModelRouter:
         is_coding = task == "coding" or any(h in t for h in _CODE_HINTS)
         is_reasoning = task == "reasoning" or any(h in t for h in _REASONING_HINTS) or mode == "accurate"
 
+        if not installed:
+            if mode == "fast" and not is_coding and not is_reasoning:
+                return "qwen2.5:1.5b"
+            return settings.ollama_model
+
         # 1. Coding: prefer coder model if installed
         if is_coding:
             for preferred in ("qwen2.5-coder:7b", "codellama", "deepseek-coder"):
                 match = next((m for m in installed if preferred in m), None)
                 if match:
                     log.info("Selected coding model: %s", match)
-                    self._active_local_model = match
-                    return match
+                    return self.ensure_vram_for_model(match)
 
         # 2. Complex Reasoning / ACCURATE MODE: prefer high-capability model
         if is_reasoning or mode == "accurate":
@@ -119,19 +153,17 @@ class ModelRouter:
                 match = next((m for m in installed if preferred in m), None)
                 if match:
                     log.info("Selected accurate reasoning model: %s", match)
-                    self._active_local_model = match
-                    return match
+                    return self.ensure_vram_for_model(match)
 
         # 3. FAST MODE (Default): prefer small, lightweight, ultra-responsive model (60-75 tps)
         for fast in ("qwen2.5:1.5b", "llama3.2:1b"):
             match = next((m for m in installed if fast in m), None)
             if match:
                 log.info("Selected fast chat model: %s", match)
-                self._active_local_model = match
-                return match
+                return self.ensure_vram_for_model(match)
 
         # 4. Fallback to settings.ollama_model
-        return settings.ollama_model
+        return self.ensure_vram_for_model(settings.ollama_model)
 
     def pick(self, user_text: str, override: str | None = None) -> str:
         route = (override or settings.model_route or "auto").lower()
