@@ -3,6 +3,16 @@
 Modular, permission-gated assistant: chat → supervisor → specialists → tools,
 with local Ollama models by default and optional Gemini cloud routing.
 
+## Screenshots
+
+| Floating Overlay (Idle) | Expanded Chat & App Awareness |
+| :---: | :---: |
+| ![ROXI Floating Face Idle](docs/screenshots/floating-face-idle.png) | ![ROXI Expanded Chat Panel](docs/screenshots/floating-chat-panel.png) |
+
+| Typing Feedback Animation | ROXI Controls & Settings |
+| :---: | :---: |
+| ![ROXI Typing Keyboard Animation](docs/screenshots/floating-typing-keyboard.png) | ![ROXI Controls Settings](docs/screenshots/roxi-controls-settings.png) |
+
 ## Status (honest)
 
 | Phase | Scope | State |
